@@ -13,6 +13,9 @@ import dev.caffeine.dungeons.command.AdminCommandRegistry;
 import dev.caffeine.dungeons.command.CommandRegistry;
 import dev.caffeine.dungeons.config.CaffeineConfig;
 import dev.caffeine.dungeons.hud.GuiEditManager;
+import dev.caffeine.dungeons.pet.PetDatabase;
+import dev.caffeine.dungeons.pet.PetDisplayHudRenderer;
+import dev.caffeine.dungeons.pet.PetTracker;
 import dev.caffeine.dungeons.pickup.PickupHudRenderer;
 import dev.caffeine.dungeons.pickup.PickupTracker;
 import dev.caffeine.dungeons.realtime.RealtimeClient;
@@ -140,6 +143,24 @@ public class CaffeineDungeons implements ClientModInitializer {
                     || config.vitalsHud.defense.enabled || config.vitalsHud.speed.enabled) {
                 VitalsTracker.INSTANCE.tick();
             }
+
+            if (config.petHud.enabled || config.petDisplayHud.enabled) {
+                if (client.currentScreen instanceof net.minecraft.client.gui.screen.ingame.HandledScreen<?> screen) {
+                    String title = screen.getTitle().getString()
+                            .replaceAll("§[0-9a-fk-orA-FK-OR]", "").trim();
+                    if (title.contains("Pets")) {
+                        PetTracker.getInstance().tickInBag();
+                        for (var slot : screen.getScreenHandler().slots) {
+                            net.minecraft.item.ItemStack stack = slot.getStack();
+                            if (!stack.isEmpty()) PetTracker.getInstance().scanSlot(stack);
+                        }
+                    } else {
+                        PetTracker.getInstance().tickOutOfBag();
+                    }
+                } else {
+                    PetTracker.getInstance().tickOutOfBag();
+                }
+            }
         });
 
         HudRenderCallback.EVENT.register((context, tickCounter) -> {
@@ -149,6 +170,7 @@ public class CaffeineDungeons implements ClientModInitializer {
             if (config.pickupHud.enabled) PickupHudRenderer.render(context);
             if (config.skillXpHud.enabled) SkillXpHudRenderer.render(context);
             VitalsHudRenderer.render(context);
+            PetDisplayHudRenderer.render(context);
         });
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
@@ -164,6 +186,7 @@ public class CaffeineDungeons implements ClientModInitializer {
             TitleDatabase.getInstance().fetch();
             TitleDatabase.getInstance().startActivePolling();
             if (config.accessoryHud.enabled) AccessoryDatabase.getInstance().fetch();
+            if (config.petHud.enabled) PetDatabase.getInstance().fetch();
         });
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
@@ -178,6 +201,7 @@ public class CaffeineDungeons implements ClientModInitializer {
             PickupTracker.INSTANCE.clear();
             SkillXpTracker.INSTANCE.clear();
             VitalsTracker.INSTANCE.clear();
+            PetTracker.getInstance().clear();
         });
 
         LOGGER.info("[CDM] Go get them dyes!");

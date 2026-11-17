@@ -48,6 +48,18 @@
   "text.autoconfig.caffeine_dungeons.option.vitalsHud.speed.enabled": "Enabled",
   "text.autoconfig.caffeine_dungeons.option.vitalsHud.speed.enabled.tooltip": "Shows a small speed readout in place of vanilla's air bubbles.",
 
+  "text.autoconfig.caffeine_dungeons.option.petHud": "Pet HUD",
+  "text.autoconfig.caffeine_dungeons.option.petHud.enabled": "Enabled",
+  "text.autoconfig.caffeine_dungeons.option.petHud.style": "Pet HUD Style",
+  "text.autoconfig.caffeine_dungeons.option.petHud.style.tooltip": "PANELS shows a decorated card with a progress bar. TEXT shows a simple list.",
+
+  "text.autoconfig.caffeine_dungeons.option.petDisplayHud": "Pet Display HUD",
+  "text.autoconfig.caffeine_dungeons.option.petDisplayHud.enabled": "Enabled",
+  "text.autoconfig.caffeine_dungeons.option.petDisplayHud.style": "Pet Display HUD Style",
+  "text.autoconfig.caffeine_dungeons.option.petDisplayHud.style.tooltip": "PANELS shows a decorated card with an XP progress ring. TEXT shows a simple icon and line of text.",
+  "text.autoconfig.caffeine_dungeons.option.petDisplayHud.showXpRing": "Show XP Ring",
+  "text.autoconfig.caffeine_dungeons.option.petDisplayHud.showXpRing.tooltip": "Draws a ring around the pet icon showing progress to the next level. PANELS style only.",
+
   "text.autoconfig.caffeine_dungeons.option.dev": "Developer Settings",
   "text.autoconfig.caffeine_dungeons.option.dev.backendUrl": "Backend URL",
   "text.autoconfig.caffeine_dungeons.option.dev.backendUrl.tooltip": "The URL of the backend server. Only change this if you know what you are doing.",
@@ -68,6 +80,10 @@
   "text.autoconfig.caffeine_dungeons.option.pickupHud.style.TEXT": "Text",
   "text.autoconfig.caffeine_dungeons.option.skillXpHud.style.PANELS": "Panels",
   "text.autoconfig.caffeine_dungeons.option.skillXpHud.style.TEXT": "Text",
+  "text.autoconfig.caffeine_dungeons.option.petHud.style.PANELS": "Panels",
+  "text.autoconfig.caffeine_dungeons.option.petHud.style.TEXT": "Text",
+  "text.autoconfig.caffeine_dungeons.option.petDisplayHud.style.PANELS": "Panels",
+  "text.autoconfig.caffeine_dungeons.option.petDisplayHud.style.TEXT": "Text",
 
   "_comment3": "=== Keybinds ===",
   "key.caffeine_dungeons.tooltip_screenshot": "Save Tooltip Screenshot",

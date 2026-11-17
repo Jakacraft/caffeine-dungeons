@@ -47,21 +47,23 @@ public final class RarityUtil {
     // -------------------------------------------------------------------------
 
     /**
-     * Walks a Text tree (root + siblings) and returns the first non-null,
+     * Walks a Text tree (root + siblings) and returns the LAST non-null,
      * non-white TextColor it finds, as 0xFFRRGGBB.
      */
     private static int extractColor(Text text) {
-        // Root style
-        int c = colorFromText(text);
-        if (c != -1) return c;
+        // Take the LAST non-white color found across the whole tree, not the first.
+        // Pet names are built as a grey "[Lvl. N] " prefix followed by a rarity-colored
+        // species sibling — walking for the first color picks up the grey prefix and never
+        // reaches the real rarity color. Weapon/accessory names only ever have one colored
+        // segment, so first-vs-last makes no difference for them.
+        int result = colorFromText(text);
 
-        // Siblings (server-sent names are often wrapped)
         for (Text sibling : text.getSiblings()) {
             int sc = extractColor(sibling); // recurse so we catch nested siblings
-            if (sc != -1) return sc;
+            if (sc != -1) result = sc;
         }
 
-        return -1;
+        return result;
     }
 
     private static int colorFromText(Text text) {

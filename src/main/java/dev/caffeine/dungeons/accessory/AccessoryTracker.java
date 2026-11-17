@@ -95,10 +95,28 @@ public class AccessoryTracker {
     }
 
     private void recompute() {
-        List<AccessoryEntry> master = AccessoryDatabase.getInstance().getMasterList();
+        AccessoryDatabase db = AccessoryDatabase.getInstance();
+        List<AccessoryEntry> master = db.getMasterList();
+
+        Set<String> satisfied = new HashSet<>();
+        Deque<String> queue = new ArrayDeque<>();
+        for (String foundName : foundNames) {
+            AccessoryEntry found = db.getByName(foundName);
+            if (found != null) queue.addAll(found.supersedes());
+        }
+        while (!queue.isEmpty()) {
+            String name = queue.poll();
+            if (!satisfied.add(name)) continue;
+            AccessoryEntry entry = db.getByName(name);
+            if (entry != null) queue.addAll(entry.supersedes());
+        }
+
         List<AccessoryEntry> missing = new ArrayList<>();
         for (AccessoryEntry e : master) {
-            if (!foundNames.contains(e.name()) && !hiddenNames.contains(e.name())) missing.add(e);
+            if (hiddenNames.contains(e.name())) continue;
+            if (foundNames.contains(e.name())) continue;
+            if (satisfied.contains(e.name())) continue;
+            missing.add(e);
         }
         missingList = Collections.unmodifiableList(missing);
         dirty = false;

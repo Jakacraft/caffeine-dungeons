@@ -29,6 +29,12 @@ public class CaffeineConfig implements ConfigData {
     @ConfigEntry.Gui.CollapsibleObject
     public VitalsHudSettings vitalsHud = new VitalsHudSettings();
 
+    @ConfigEntry.Gui.CollapsibleObject
+    public PetHudSettings petHud = new PetHudSettings();
+
+    @ConfigEntry.Gui.CollapsibleObject
+    public PetDisplayHudSettings petDisplayHud = new PetDisplayHudSettings();
+
     @ConfigEntry.Gui.CollapsibleObject(startExpanded = false)
     public DevSettings dev = new DevSettings();
 
@@ -38,6 +44,8 @@ public class CaffeineConfig implements ConfigData {
     public enum AccessoryHudStyle { PANELS, TEXT }
     public enum PickupHudStyle { PANELS, TEXT }
     public enum SkillXpHudStyle { PANELS, TEXT }
+    public enum PetHudStyle { PANELS, TEXT }
+    public enum PetDisplayHudStyle { PANELS, TEXT }
 
     public static class RarityIndicatorSettings implements ConfigData {
         public boolean enabled = true;
@@ -116,6 +124,28 @@ public class CaffeineConfig implements ConfigData {
 
     public static class VitalBarSettings implements ConfigData {
         public boolean enabled = true;
+
+        @ConfigEntry.Gui.Excluded
+        public HudPosition pos = new HudPosition();
+    }
+
+    public static class PetHudSettings implements ConfigData {
+        public boolean enabled = true;
+
+        @ConfigEntry.Gui.EnumHandler(option = ConfigEntry.Gui.EnumHandler.EnumDisplayOption.BUTTON)
+        public PetHudStyle style = PetHudStyle.PANELS;
+
+        @ConfigEntry.Gui.Excluded
+        public HudPosition pos = new HudPosition();
+    }
+
+    public static class PetDisplayHudSettings implements ConfigData {
+        public boolean enabled = true;
+
+        @ConfigEntry.Gui.EnumHandler(option = ConfigEntry.Gui.EnumHandler.EnumDisplayOption.BUTTON)
+        public PetDisplayHudStyle style = PetDisplayHudStyle.PANELS;
+
+        public boolean showXpRing = true;
 
         @ConfigEntry.Gui.Excluded
         public HudPosition pos = new HudPosition();

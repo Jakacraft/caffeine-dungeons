@@ -1,5 +1,6 @@
 package dev.caffeine.dungeons.mixin;
 
+import dev.caffeine.dungeons.pet.PetChatListener;
 import dev.caffeine.dungeons.screen.PartyChatListener;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.network.packet.s2c.play.GameMessageS2CPacket;
@@ -15,5 +16,6 @@ public class ChatListenerMixin {
     private void onChatMessage(GameMessageS2CPacket packet, CallbackInfo ci) {
         String text = packet.content().getString();
         PartyChatListener.INSTANCE.onChatMessage(text);
+        PetChatListener.INSTANCE.onChatMessage(text);
     }
 }

@@ -101,12 +101,12 @@ public class PartyScreen extends Screen {
 
         addDrawableChild(ButtonWidget.builder(Text.literal("Create Party"), btn -> {
             if (client != null && client.player != null)
-                client.player.networkHandler.sendChatCommand("party");
+                client.player.networkHandler.sendChatCommand("party create");
         }).dimensions(px + PAD, footerY + PAD + 28, btnW, 20).build());
 
         addDrawableChild(ButtonWidget.builder(Text.literal("Leave Party"), btn -> {
             if (client != null && client.player != null) {
-                client.player.networkHandler.sendChatCommand("partyleave");
+                client.player.networkHandler.sendChatCommand("party leave");
                 members.clear();
                 leaderName = null;
             }
@@ -114,7 +114,7 @@ public class PartyScreen extends Screen {
 
         addDrawableChild(ButtonWidget.builder(Text.literal("Refresh"), btn -> {
             if (client != null && client.player != null)
-                client.player.networkHandler.sendChatCommand("partylist");
+                client.player.networkHandler.sendChatCommand("party list");
         }).dimensions(px + pw - PAD - btnW, footerY + PAD + 28, btnW, 20).build());
     }
 

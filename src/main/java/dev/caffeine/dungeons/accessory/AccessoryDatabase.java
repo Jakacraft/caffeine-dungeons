@@ -23,12 +23,17 @@ public class AccessoryDatabase {
 
     private final HttpClient http = HttpClient.newHttpClient();
     private volatile List<AccessoryEntry> masterList = List.of();
+    private volatile Map<String, AccessoryEntry> byName = Map.of();
 
     private AccessoryDatabase() {
     }
 
     public List<AccessoryEntry> getMasterList() {
         return masterList;
+    }
+
+    public AccessoryEntry getByName(String name) {
+        return byName.get(name);
     }
 
     public void fetch() {
@@ -43,6 +48,7 @@ public class AccessoryDatabase {
             try {
                 JsonArray arr = GSON.fromJson(r.body(), JsonArray.class);
                 List<AccessoryEntry> list = new ArrayList<>();
+                Map<String, AccessoryEntry> map = new HashMap<>();
                 for (var el : arr) {
                     JsonObject obj = el.getAsJsonObject();
                     String name = obj.get("name").getAsString();
@@ -50,10 +56,19 @@ public class AccessoryDatabase {
                             obj.get("rarity").getAsString());
                     Integer floor = (obj.has("floor") && !obj.get("floor").isJsonNull())
                             ? obj.get("floor").getAsInt() : null;
-                    list.add(new AccessoryEntry(name, rarity, floor));
+                    List<String> supersedes = new ArrayList<>();
+                    if (obj.has("supersedes")) {
+                        for (var s : obj.getAsJsonArray("supersedes")) {
+                            supersedes.add(s.getAsString());
+                        }
+                    }
+                    AccessoryEntry entry = new AccessoryEntry(name, rarity, floor, supersedes);
+                    list.add(entry);
+                    map.put(name, entry);
                 }
                 list.sort(AccessoryEntry.SORT_ORDER);
                 masterList = Collections.unmodifiableList(list);
+                byName = Collections.unmodifiableMap(map);
                 AccessoryTracker.getInstance().setDirty();
                 LOGGER.info("[CDM] Loaded {} accessories.", list.size());
             } catch (Exception e) {
