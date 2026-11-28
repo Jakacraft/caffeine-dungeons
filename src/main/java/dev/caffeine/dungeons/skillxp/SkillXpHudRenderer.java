@@ -51,9 +51,8 @@ public final class SkillXpHudRenderer {
         int screenW = client.getWindow().getScaledWidth();
         int screenH = client.getWindow().getScaledHeight();
 
-        CaffeineConfig config = me.shedaniel.autoconfig.AutoConfig.getConfigHolder(CaffeineConfig.class).getConfig();
-        HudPosition pos = config.skillXpHud.pos;
-        boolean textStyle = config.skillXpHud.style == CaffeineConfig.SkillXpHudStyle.TEXT;
+        HudPosition pos = CaffeineConfig.skillXpHudPos();
+        boolean textStyle = CaffeineConfig.skillXpHudStyle().equalsIgnoreCase("TEXT");
 
         int totalW = textStyle ? TEXT_TOTAL_W : PANEL_TOTAL_W;
         int totalH = textStyle ? TEXT_TOTAL_H : PANEL_TOTAL_H;

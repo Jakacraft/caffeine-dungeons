@@ -4,7 +4,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.caffeine.dungeons.CaffeineDungeons;
 import dev.caffeine.dungeons.config.CaffeineConfig;
-import me.shedaniel.autoconfig.AutoConfig;
+import dev.caffeine.dungeons.util.DnsResolver;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -22,7 +22,7 @@ public class RealtimeClient {
 
     private static final long[] RECONNECT_BACKOFF_MS = {2_000, 4_000, 8_000, 16_000, 30_000};
 
-    private final HttpClient http = HttpClient.newHttpClient();
+    private final HttpClient http = DnsResolver.createClient();
     private final ScheduledExecutorService scheduler =
             Executors.newSingleThreadScheduledExecutor(r -> {
                 Thread t = new Thread(r, "caffeine-dungeons-realtime");
@@ -51,8 +51,8 @@ public class RealtimeClient {
     }
 
     private void doConnect() {
-        CaffeineConfig config = AutoConfig.getConfigHolder(CaffeineConfig.class).getConfig();
-        String wsUrl = toWebSocketUrl(config.dev.backendUrl) + "/realtime";
+        String backendUrl = CaffeineConfig.get().developer.backendUrl.trim();
+        String wsUrl = toWebSocketUrl(backendUrl) + "/realtime";
 
         http.newWebSocketBuilder()
                 .buildAsync(URI.create(wsUrl), new Listener())
@@ -84,8 +84,7 @@ public class RealtimeClient {
     }
 
     public void publish(UUID targetUuid, String messageType, JsonObject data) {
-        CaffeineConfig config = AutoConfig.getConfigHolder(CaffeineConfig.class).getConfig();
-        String secret = config.dev.backendAdminKey;
+        String secret = CaffeineConfig.get().developer.backendAdminKey.trim();
 
         JsonObject msg = new JsonObject();
         msg.addProperty("type", "publish");

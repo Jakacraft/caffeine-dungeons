@@ -10,6 +10,12 @@ public class HudPosition {
     public int y = -1;
     public float scale = 1.0f;
 
+    public HudPosition() {}
+
+    public HudPosition(float scale) {
+        this.scale = scale;
+    }
+
     /**
      * Returns x, initializing to defaultX on first call.
      * Writes back so the default is persisted on next save.

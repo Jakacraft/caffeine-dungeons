@@ -3,7 +3,6 @@ package dev.caffeine.dungeons.ability;
 import dev.caffeine.dungeons.config.CaffeineConfig;
 import dev.caffeine.dungeons.hud.GuiEditManager;
 import dev.caffeine.dungeons.hud.HudPosition;
-import me.shedaniel.autoconfig.AutoConfig;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
@@ -26,10 +25,8 @@ public class CooldownHudRenderer {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || client.currentScreen != null) return;
 
-        CaffeineConfig config = AutoConfig.getConfigHolder(CaffeineConfig.class).getConfig();
-
         // Resolve HUD position — defaults to top-left
-        HudPosition pos = config.cooldownHud.pos;
+        HudPosition pos = CaffeineConfig.cooldownHudPos();
         pos.getX(MARGIN);
         pos.getY(MARGIN);
 
@@ -53,7 +50,7 @@ public class CooldownHudRenderer {
         matrices.translate(pos.x, pos.y);
         matrices.scale(pos.scale, pos.scale);
 
-        if (config.cooldownHud.style == CaffeineConfig.CooldownHudStyle.TEXT) {
+        if (CaffeineConfig.cooldownHudStyle().equalsIgnoreCase("TEXT")) {
             renderText(context, entries, tr);
         } else {
             renderPanels(context, entries, tr, now, rightSide);

@@ -3,7 +3,6 @@ package dev.caffeine.dungeons.realtime;
 import com.google.gson.JsonObject;
 import dev.caffeine.dungeons.CaffeineDungeons;
 import dev.caffeine.dungeons.config.CaffeineConfig;
-import me.shedaniel.autoconfig.AutoConfig;
 
 import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
@@ -63,10 +62,11 @@ public class RemoteCustomSoundHandler {
         Path local = CACHE_DIR.resolve(filename);
         if (Files.exists(local)) return local; // cached from a previous troll
 
-        CaffeineConfig config = AutoConfig.getConfigHolder(CaffeineConfig.class).getConfig();
-        String base = config.dev.backendUrl.endsWith("/")
-                ? config.dev.backendUrl.substring(0, config.dev.backendUrl.length() - 1)
-                : config.dev.backendUrl;
+        String base = CaffeineConfig.get().developer.backendUrl.trim();
+        if (base.isEmpty()) return null;
+        base = base.endsWith("/")
+                ? base.substring(0, base.length() - 1)
+                : base;
         String url = base + "/sounds/" + filename;
 
         HttpRequest request = HttpRequest.newBuilder().uri(URI.create(url)).GET().build();

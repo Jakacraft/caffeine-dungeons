@@ -51,8 +51,6 @@ public final class VitalsHudRenderer {
         VitalStat defense = VitalsTracker.INSTANCE.get("defense");
         VitalStat speed = VitalsTracker.INSTANCE.get("speed");
 
-        CaffeineConfig config = me.shedaniel.autoconfig.AutoConfig.getConfigHolder(CaffeineConfig.class).getConfig();
-
         int screenW = client.getWindow().getScaledWidth();
         int screenH = client.getWindow().getScaledHeight();
         int centerX = screenW / 2;
@@ -66,20 +64,20 @@ public final class VitalsHudRenderer {
 
         TextRenderer tr = client.textRenderer;
 
-        if (config.vitalsHud.health.enabled) {
-            renderMainBar(context, tr, "health", config.vitalsHud.health.pos, health,
+        if (CaffeineConfig.get().vitalsHud.health.enabled) {
+            renderMainBar(context, tr, "health", CaffeineConfig.vitalsHealthPos(), health,
                     HEALTH_TOP, HEALTH_BOTTOM, leftEdge, mainTop);
         }
-        if (config.vitalsHud.mana.enabled) {
-            renderMainBar(context, tr, "mana", config.vitalsHud.mana.pos, mana,
+        if (CaffeineConfig.get().vitalsHud.mana.enabled) {
+            renderMainBar(context, tr, "mana", CaffeineConfig.vitalsManaPos(), mana,
                     MANA_TOP, MANA_BOTTOM, rightEdge - MAIN_BAR_W, mainTop);
         }
-        if (defense != null && config.vitalsHud.defense.enabled) {
-            renderMiniChip(context, tr, "defense", config.vitalsHud.defense.pos, defense, "DEF",
+        if (defense != null && CaffeineConfig.get().vitalsHud.defense.enabled) {
+            renderMiniChip(context, tr, "defense", CaffeineConfig.vitalsDefensePos(), defense, "DEF",
                     leftEdge, miniTop);
         }
-        if (speed != null && config.vitalsHud.speed.enabled) {
-            renderMiniChip(context, tr, "speed", config.vitalsHud.speed.pos, speed, "SPD",
+        if (speed != null && CaffeineConfig.get().vitalsHud.speed.enabled) {
+            renderMiniChip(context, tr, "speed", CaffeineConfig.vitalsSpeedPos(), speed, "SPD",
                     rightEdge - MINI_W, miniTop);
         }
     }

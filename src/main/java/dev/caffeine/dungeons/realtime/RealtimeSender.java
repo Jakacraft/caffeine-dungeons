@@ -4,7 +4,6 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.caffeine.dungeons.config.CaffeineConfig;
-import me.shedaniel.autoconfig.AutoConfig;
 
 import java.net.URI;
 import java.net.URLEncoder;
@@ -21,10 +20,11 @@ public class RealtimeSender {
     private static final HttpClient http = HttpClient.newHttpClient();
 
     public static CompletableFuture<Optional<UUID>> resolveUuidByUsername(String username) {
-        CaffeineConfig config = AutoConfig.getConfigHolder(CaffeineConfig.class).getConfig();
-        String base = config.dev.backendUrl.endsWith("/")
-                ? config.dev.backendUrl.substring(0, config.dev.backendUrl.length() - 1)
-                : config.dev.backendUrl;
+        String base = CaffeineConfig.get().developer.backendUrl.trim();
+        if (base.isEmpty()) return CompletableFuture.completedFuture(Optional.empty());
+        base = base.endsWith("/")
+                ? base.substring(0, base.length() - 1)
+                : base;
         String encoded = URLEncoder.encode(username, StandardCharsets.UTF_8);
         String url = base + "/rest/players?username=eq." + encoded + "&select=uuid&limit=1";
 

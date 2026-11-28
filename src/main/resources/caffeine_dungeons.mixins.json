@@ -8,11 +8,15 @@
     "HandledScreenMixin",
     "InGameHudMixin",
     "PlayerEntityRendererMixin",
+    "PlayerHeadBlockEntityRendererMixin",
     "ScreenMixin",
     "TooltipBackgroundRendererMixin",
     "VitalsBarMixin"
   ],
   "injectors": {
     "defaultRequire": 1
-  }
+  },
+  "mixins": [
+    "GameRendererMixin"
+  ]
 }

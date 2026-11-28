@@ -1,10 +1,8 @@
 package dev.caffeine.dungeons.mixin;
 
-import dev.caffeine.dungeons.config.CaffeineConfig;
 import dev.caffeine.dungeons.title.ChromaUtil;
 import dev.caffeine.dungeons.title.TitleEntry;
 import dev.caffeine.dungeons.title.TitleRegistry;
-import me.shedaniel.autoconfig.AutoConfig;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;

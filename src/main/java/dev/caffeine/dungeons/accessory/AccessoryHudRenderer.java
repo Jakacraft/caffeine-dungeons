@@ -3,7 +3,6 @@ package dev.caffeine.dungeons.accessory;
 import dev.caffeine.dungeons.config.CaffeineConfig;
 import dev.caffeine.dungeons.hud.GuiEditManager;
 import dev.caffeine.dungeons.hud.HudPosition;
-import me.shedaniel.autoconfig.AutoConfig;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
@@ -57,8 +56,7 @@ public class AccessoryHudRenderer {
      * All button). Returns true if a click was consumed.
      */
     public static boolean handleClick(double screenMouseX, double screenMouseY) {
-        CaffeineConfig config = AutoConfig.getConfigHolder(CaffeineConfig.class).getConfig();
-        HudPosition pos = config.accessoryHud.pos;
+        HudPosition pos = CaffeineConfig.accessoryHudPos();
         if (pos.scale <= 0) return false;
 
         double localX = (screenMouseX - pos.x) / pos.scale;
@@ -81,10 +79,9 @@ public class AccessoryHudRenderer {
 
         if (!AccessoryTracker.getInstance().isInBagSession()) return;
 
-        CaffeineConfig config = AutoConfig.getConfigHolder(CaffeineConfig.class).getConfig();
         MinecraftClient mc    = MinecraftClient.getInstance();
         TextRenderer tr       = mc.textRenderer;
-        HudPosition pos       = config.accessoryHud.pos;
+        HudPosition pos       = CaffeineConfig.accessoryHudPos();
         int screenH           = mc.getWindow().getScaledHeight();
 
         pos.getX(MARGIN);
@@ -96,7 +93,7 @@ public class AccessoryHudRenderer {
         // Always register with editor
         GuiEditManager.register("Missing Accessories", pos, MIN_PANEL_W, 60);
 
-        if (config.accessoryHud.style == CaffeineConfig.AccessoryHudStyle.TEXT) {
+        if (CaffeineConfig.accessoryHudStyle().equalsIgnoreCase("TEXT")) {
             var matrices = context.getMatrices();
             matrices.pushMatrix();
             matrices.translate(pos.x, pos.y);

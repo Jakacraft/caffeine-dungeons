@@ -4,7 +4,6 @@ import dev.caffeine.dungeons.config.CaffeineConfig;
 import dev.caffeine.dungeons.hud.GuiEditManager;
 import dev.caffeine.dungeons.hud.HudPosition;
 import dev.caffeine.dungeons.title.ChromaUtil;
-import me.shedaniel.autoconfig.AutoConfig;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
@@ -33,12 +32,11 @@ public class PetDisplayHudRenderer {
     private static final UUID CHROMA_PHASE_FALLBACK = new UUID(0L, 0L);
 
     public static void render(DrawContext context) {
-        CaffeineConfig config = AutoConfig.getConfigHolder(CaffeineConfig.class).getConfig();
-        if (!config.petDisplayHud.enabled) return;
+        if (!CaffeineConfig.get().petDisplayHud.enabled) return;
 
         MinecraftClient mc = MinecraftClient.getInstance();
         TextRenderer tr    = mc.textRenderer;
-        HudPosition pos    = config.petDisplayHud.pos;
+        HudPosition pos    = CaffeineConfig.petDisplayHudPos();
 
         int screenW = mc.getWindow().getScaledWidth();
         pos.getX(screenW / 2 - MIN_W / 2);
@@ -54,10 +52,10 @@ public class PetDisplayHudRenderer {
         PetEntry master = PetDatabase.getInstance().getById(sel.id());
         String displayName = master != null ? master.name() : sel.id();
 
-        boolean showRing = config.petDisplayHud.style == CaffeineConfig.PetDisplayHudStyle.PANELS
-                && config.petDisplayHud.showXpRing;
+        boolean showRing = CaffeineConfig.petDisplayHudStyle().equalsIgnoreCase("PANELS")
+                && CaffeineConfig.get().petDisplayHud.showXpRing;
 
-        if (config.petDisplayHud.style == CaffeineConfig.PetDisplayHudStyle.TEXT) {
+        if (CaffeineConfig.petDisplayHudStyle().equalsIgnoreCase("TEXT")) {
             renderText(context, tr, mc, sel, displayName);
             return;
         }
@@ -108,8 +106,7 @@ public class PetDisplayHudRenderer {
         int panelW = ICON_SIZE + GAP + Math.max(tr.getWidth(displayName), 60);
         int panelH = Math.max(ICON_SIZE, LINE_H * 2);
 
-        CaffeineConfig config = AutoConfig.getConfigHolder(CaffeineConfig.class).getConfig();
-        HudPosition pos = config.petDisplayHud.pos;
+        HudPosition pos = CaffeineConfig.petDisplayHudPos();
 
         GuiEditManager.register(LABEL, pos, panelW, panelH);
 

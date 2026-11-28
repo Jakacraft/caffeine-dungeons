@@ -2,7 +2,6 @@ package dev.caffeine.dungeons.buff;
 
 import com.google.gson.*;
 import dev.caffeine.dungeons.config.CaffeineConfig;
-import me.shedaniel.autoconfig.AutoConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -37,11 +36,12 @@ public class BuffDatabase {
 
     /** Push a new active server event (admin only — enforced in command layer). */
     public void pushServerEvent(String text) {
-        CaffeineConfig cfg = cfg();
-        if (!hasBackend(cfg)) return;
+        String backendUrl = CaffeineConfig.get().developer.backendUrl.trim();
+        String backendKey = CaffeineConfig.get().developer.backendAdminKey.trim();
+        if (backendUrl.isEmpty() || backendKey.isEmpty()) return;
 
         // 1. Deactivate all current active events
-        patch(cfg, "/rest/v1/server_events?active=eq.true",
+        patch(backendUrl, backendKey, "/rest/v1/server_events?active=eq.true",
                 jsonOf("active", false))
                 .thenRun(() -> {
                     // 2. Insert new event
@@ -49,7 +49,7 @@ public class BuffDatabase {
                     body.addProperty("text",   text);
                     body.addProperty("color",  "#FFAA00");
                     body.addProperty("active", true);
-                    post(cfg, "/rest/v1/server_events", body)
+                    post(backendUrl, backendKey, "/rest/v1/server_events", body)
                             .thenAccept(r -> {
                                 if (r.statusCode() == 201) {
                                     BuffTracker.getInstance().setTempEvent(
@@ -64,9 +64,10 @@ public class BuffDatabase {
 
     /** Set all active server events to inactive. */
     public void clearServerEvent() {
-        CaffeineConfig cfg = cfg();
-        if (!hasBackend(cfg)) return;
-        patch(cfg, "/rest/v1/server_events?active=eq.true", jsonOf("active", false))
+        String backendUrl = CaffeineConfig.get().developer.backendUrl.trim();
+        String backendKey = CaffeineConfig.get().developer.backendAdminKey.trim();
+        if (backendUrl.isEmpty() || backendKey.isEmpty()) return;
+        patch(backendUrl, backendKey, "/rest/v1/server_events?active=eq.true", jsonOf("active", false))
                 .thenAccept(r -> {
                     if (r.statusCode() == 200 || r.statusCode() == 204) {
                         BuffTracker.getInstance().clearTempEvent();
@@ -135,10 +136,11 @@ public class BuffDatabase {
     }
 
     private void fetchServerEvent() {
-        CaffeineConfig cfg = cfg();
-        if (!hasBackend(cfg)) return;
+        String backendUrl = CaffeineConfig.get().developer.backendUrl.trim();
+        String backendKey = CaffeineConfig.get().developer.backendAdminKey.trim();
+        if (backendUrl.isEmpty() || backendKey.isEmpty()) return;
 
-        get(cfg, "/rest/v1/server_events?active=eq.true&order=created_at.desc&limit=1")
+        get(backendUrl, backendKey, "/rest/v1/server_events?active=eq.true&order=created_at.desc&limit=1")
                 .thenAccept(r -> {
                     if (r.statusCode() != 200) {
                         LOGGER.warn("server_events fetch failed: HTTP {}", r.statusCode());
@@ -165,36 +167,36 @@ public class BuffDatabase {
     // -------------------------------------------------------------------------
 
     private java.util.concurrent.CompletableFuture<HttpResponse<String>>
-    get(CaffeineConfig cfg, String path) {
+    get(String backendUrl, String backendKey, String path) {
         return http.sendAsync(
                 HttpRequest.newBuilder()
-                        .uri(URI.create(cfg.dev.backendUrl + path))
-                        .header("apikey",        cfg.dev.backendAdminKey)
-                        .header("Authorization", "Bearer " + cfg.dev.backendAdminKey)
+                        .uri(URI.create(backendUrl + path))
+                        .header("apikey",        backendKey)
+                        .header("Authorization", "Bearer " + backendKey)
                         .header("Accept",        "application/json")
                         .GET().build(),
                 HttpResponse.BodyHandlers.ofString());
     }
 
     private java.util.concurrent.CompletableFuture<HttpResponse<String>>
-    post(CaffeineConfig cfg, String path, JsonObject body) {
+    post(String backendUrl, String backendKey, String path, JsonObject body) {
         return http.sendAsync(
                 HttpRequest.newBuilder()
-                        .uri(URI.create(cfg.dev.backendUrl + path))
-                        .header("apikey",         cfg.dev.backendAdminKey)
-                        .header("Authorization",  "Bearer " + cfg.dev.backendAdminKey)
+                        .uri(URI.create(backendUrl + path))
+                        .header("apikey",         backendKey)
+                        .header("Authorization",  "Bearer " + backendKey)
                         .header("Content-Type",   "application/json")
                         .POST(HttpRequest.BodyPublishers.ofString(body.toString())).build(),
                 HttpResponse.BodyHandlers.ofString());
     }
 
     private java.util.concurrent.CompletableFuture<HttpResponse<String>>
-    patch(CaffeineConfig cfg, String path, JsonObject body) {
+    patch(String backendUrl, String backendKey, String path, JsonObject body) {
         return http.sendAsync(
                 HttpRequest.newBuilder()
-                        .uri(URI.create(cfg.dev.backendUrl + path))
-                        .header("apikey",         cfg.dev.backendAdminKey)
-                        .header("Authorization",  "Bearer " + cfg.dev.backendAdminKey)
+                        .uri(URI.create(backendUrl + path))
+                        .header("apikey",         backendKey)
+                        .header("Authorization",  "Bearer " + backendKey)
                         .header("Content-Type",   "application/json")
                         .method("PATCH", HttpRequest.BodyPublishers.ofString(body.toString())).build(),
                 HttpResponse.BodyHandlers.ofString());
@@ -203,14 +205,6 @@ public class BuffDatabase {
     // -------------------------------------------------------------------------
     // Tiny utilities
     // -------------------------------------------------------------------------
-
-    private static CaffeineConfig cfg() {
-        return AutoConfig.getConfigHolder(CaffeineConfig.class).getConfig();
-    }
-
-    private static boolean hasBackend(CaffeineConfig cfg) {
-        return cfg.dev.backendUrl != null && !cfg.dev.backendUrl.isBlank();
-    }
 
     private static JsonObject jsonOf(String key, boolean value) {
         JsonObject o = new JsonObject();

@@ -3,6 +3,7 @@ package dev.caffeine.dungeons.Backend;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import dev.caffeine.dungeons.CaffeineDungeons;
+import dev.caffeine.dungeons.util.DnsResolver;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -20,9 +21,7 @@ public final class BackendClient {
 
     public BackendClient(String baseUrl, String unusedKey) {
         this.baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
-        this.http    = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(10))
-                .build();
+        this.http    = DnsResolver.createClient();
     }
 
     public CompletableFuture<String> get(String table, String query) {

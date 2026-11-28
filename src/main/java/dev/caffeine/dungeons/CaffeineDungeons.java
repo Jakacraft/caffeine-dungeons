@@ -12,6 +12,8 @@ import dev.caffeine.dungeons.buff.BuffTracker;
 import dev.caffeine.dungeons.command.AdminCommandRegistry;
 import dev.caffeine.dungeons.command.CommandRegistry;
 import dev.caffeine.dungeons.config.CaffeineConfig;
+import dev.caffeine.dungeons.essence.EssenceDetector;
+import dev.caffeine.dungeons.essence.EssenceHighlightRenderer;
 import dev.caffeine.dungeons.hud.GuiEditManager;
 import dev.caffeine.dungeons.pet.PetDatabase;
 import dev.caffeine.dungeons.pet.PetDisplayHudRenderer;
@@ -32,21 +34,27 @@ import dev.caffeine.dungeons.vitals.VitalsHudRenderer;
 import dev.caffeine.dungeons.vitals.VitalsTracker;
 import dev.caffeine.dungeons.tooltip.TooltipScreenshot;
 import dev.caffeine.dungeons.tooltip.TooltipTracker;
-import me.shedaniel.autoconfig.AutoConfig;
-import me.shedaniel.autoconfig.serializer.GsonConfigSerializer;
+import dev.caffeine.dungeons.util.DnsResolver;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.util.math.BlockPos;
 import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.nio.file.Path;
 import java.util.UUID;
 
 @Environment(EnvType.CLIENT)
@@ -58,13 +66,14 @@ public class CaffeineDungeons implements ClientModInitializer {
     public static KeyBinding tooltipScreenshotKey;
     private static KeyBinding partyScreenKey;
     private static KeyBinding hudEditorKey;
+    private static KeyBinding testEssenceKey;
 
     @Override
     @SuppressWarnings({"deprecation"})
     public void onInitializeClient() {
-        AutoConfig.register(CaffeineConfig.class, GsonConfigSerializer::new);
+        // Configure JVM DNS caching early (affects all InetAddress resolution)
+        DnsResolver.configureJvmDnsProperties();
 
-        CommandRegistry.register();
         AdminCommandRegistry.register();
         RemoteSoundHandler.init();
         RemoteCustomSoundHandler.init();
@@ -90,10 +99,20 @@ public class CaffeineDungeons implements ClientModInitializer {
                 KeyBinding.Category.MISC
         ));
 
+        testEssenceKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.caffeine_dungeons.test_essence",
+                InputUtil.Type.KEYSYM,
+                GLFW.GLFW_KEY_K,
+                KeyBinding.Category.MISC
+        ));
+
         ClientTickEvents.START_CLIENT_TICK.register(client -> TooltipTracker.clear());
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            CaffeineConfig config = AutoConfig.getConfigHolder(CaffeineConfig.class).getConfig();
+            // Test essence skull render
+            while (testEssenceKey.wasPressed()) {
+                addTestEssenceSkull();
+            }
 
             while (tooltipScreenshotKey.wasPressed()) {
                 TooltipScreenshot.capture();
@@ -110,7 +129,7 @@ public class CaffeineDungeons implements ClientModInitializer {
                 GuiEditManager.open();
             }
 
-            if (config.accessoryHud.enabled) {
+            if (CaffeineConfig.get().accessoryHud.enabled) {
                 if (client.currentScreen instanceof net.minecraft.client.gui.screen.ingame.HandledScreen<?> screen) {
                     String title = screen.getTitle().getString()
                             .replaceAll("§[0-9a-fk-orA-FK-OR]", "").trim();
@@ -132,19 +151,19 @@ public class CaffeineDungeons implements ClientModInitializer {
                 }
             }
 
-            if (config.cooldownHud.enabled) CooldownTracker.INSTANCE.tick();
-            if (config.buffHud.enabled) {
+            if (CaffeineConfig.get().cooldownHud.enabled) CooldownTracker.INSTANCE.tick();
+            if (CaffeineConfig.get().buffHud.enabled) {
                 BuffTracker.getInstance().tick();
                 BoosterTablistReader.tick();
             }
-            if (config.pickupHud.enabled) PickupTracker.INSTANCE.tick(client.player);
-            if (config.skillXpHud.enabled) SkillXpTracker.INSTANCE.tick();
-            if (config.vitalsHud.health.enabled || config.vitalsHud.mana.enabled
-                    || config.vitalsHud.defense.enabled || config.vitalsHud.speed.enabled) {
+            if (CaffeineConfig.get().pickupHud.enabled) PickupTracker.INSTANCE.tick(client.player);
+            if (CaffeineConfig.get().skillXpHud.enabled) SkillXpTracker.INSTANCE.tick();
+            if (CaffeineConfig.get().vitalsHud.health.enabled || CaffeineConfig.get().vitalsHud.mana.enabled
+                    || CaffeineConfig.get().vitalsHud.defense.enabled || CaffeineConfig.get().vitalsHud.speed.enabled) {
                 VitalsTracker.INSTANCE.tick();
             }
 
-            if (config.petHud.enabled || config.petDisplayHud.enabled) {
+            if (CaffeineConfig.get().petHud.enabled || CaffeineConfig.get().petDisplayHud.enabled) {
                 if (client.currentScreen instanceof net.minecraft.client.gui.screen.ingame.HandledScreen<?> screen) {
                     String title = screen.getTitle().getString()
                             .replaceAll("§[0-9a-fk-orA-FK-OR]", "").trim();
@@ -164,29 +183,27 @@ public class CaffeineDungeons implements ClientModInitializer {
         });
 
         HudRenderCallback.EVENT.register((context, tickCounter) -> {
-            CaffeineConfig config = AutoConfig.getConfigHolder(CaffeineConfig.class).getConfig();
-            if (config.cooldownHud.enabled) CooldownHudRenderer.render(context);
-            if (config.buffHud.enabled) BuffHudRenderer.render(context);
-            if (config.pickupHud.enabled) PickupHudRenderer.render(context);
-            if (config.skillXpHud.enabled) SkillXpHudRenderer.render(context);
+            if (CaffeineConfig.get().cooldownHud.enabled) CooldownHudRenderer.render(context);
+            if (CaffeineConfig.get().buffHud.enabled) BuffHudRenderer.render(context);
+            if (CaffeineConfig.get().pickupHud.enabled) PickupHudRenderer.render(context);
+            if (CaffeineConfig.get().skillXpHud.enabled) SkillXpHudRenderer.render(context);
             VitalsHudRenderer.render(context);
             PetDisplayHudRenderer.render(context);
         });
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
-            CaffeineConfig config = AutoConfig.getConfigHolder(CaffeineConfig.class).getConfig();
             if (client.player != null) {
                 UUID playerUuid = client.player.getUuid();
                 BackendService.INSTANCE.registerLocalPlayer(client.player);
-                if (config.pickupHud.enabled) PickupTracker.INSTANCE.initializeBaseline(client.player);
+                if (CaffeineConfig.get().pickupHud.enabled) PickupTracker.INSTANCE.initializeBaseline(client.player);
                 RealtimeClient.getInstance().connect(playerUuid);
             }
-            if (config.cooldownHud.enabled) AbilityDatabase.INSTANCE.fetch();
-            if (config.buffHud.enabled) BuffDatabase.getInstance().fetchAll();
+            if (CaffeineConfig.get().cooldownHud.enabled) AbilityDatabase.INSTANCE.fetch();
+            if (CaffeineConfig.get().buffHud.enabled) BuffDatabase.getInstance().fetchAll();
             TitleDatabase.getInstance().fetch();
             TitleDatabase.getInstance().startActivePolling();
-            if (config.accessoryHud.enabled) AccessoryDatabase.getInstance().fetch();
-            if (config.petHud.enabled) PetDatabase.getInstance().fetch();
+            if (CaffeineConfig.get().accessoryHud.enabled) AccessoryDatabase.getInstance().fetch();
+            if (CaffeineConfig.get().petHud.enabled) PetDatabase.getInstance().fetch();
         });
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
@@ -202,9 +219,52 @@ public class CaffeineDungeons implements ClientModInitializer {
             SkillXpTracker.INSTANCE.clear();
             VitalsTracker.INSTANCE.clear();
             PetTracker.getInstance().clear();
+            EssenceDetector.clear();
+        });
+
+        // Register world render event for essence ESP (following Fabric wiki waypoint pattern)
+        System.out.println("[CaffeineDungeons] >>> Registering BEFORE_TRANSLUCENT...");
+        try {
+            WorldRenderEvents.BEFORE_TRANSLUCENT.register(this::onWorldRender);
+            System.out.println("[CaffeineDungeons] >>> BEFORE_TRANSLUCENT registered OK!");
+        } catch (Exception e) {
+            System.err.println("[CaffeineDungeons] Registration failed: " + e.getMessage());
+            e.printStackTrace();
+        }
+        System.out.println("[CaffeineDungeons] >>> Registration block complete");
+
+        // Initialize config after client starts, then register commands
+        ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
+            Path configDir = FabricLoader.getInstance().getConfigDir();
+            CaffeineConfig.init(configDir);
+            CommandRegistry.register();
         });
 
         LOGGER.info("[CDM] Go get them dyes!");
+    }
+
+    // World render callback for essence ESP (following Fabric wiki waypoint pattern)
+    private void onWorldRender(WorldRenderContext context) {
+        System.out.println("[CaffeineDungeons] >>> BEFORE_TRANSLUCENT fired!");
+        if (CaffeineConfig.get().essenceHighlight.enabled && !EssenceDetector.getDetectedSkulls().isEmpty()) {
+            try {
+                System.out.println("[CaffeineDungeons] >>> Calling render, skulls: " + EssenceDetector.getDetectedSkulls().size());
+                EssenceHighlightRenderer.render(context);
+            } catch (Exception e) {
+                System.err.println("[CaffeineDungeons] Context error: " + e.getMessage());
+                e.printStackTrace();
+            }
+        }
+    }
+
+    // Test command to add a fake essence skull for testing render
+    private void addTestEssenceSkull() {
+        if (MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
+            BlockPos playerPos = MinecraftClient.getInstance().player.getBlockPos();
+            BlockPos testPos = playerPos.add(5, 0, 5); // 5 blocks east
+            EssenceDetector.onEssenceSkullDetected(testPos);
+            System.out.println("[CaffeineDungeons] Added test essence skull at " + testPos);
+        }
     }
 
     public static KeyBinding getTooltipScreenshotKey() {

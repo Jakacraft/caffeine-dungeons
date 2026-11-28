@@ -16,7 +16,6 @@ import dev.caffeine.dungeons.config.CaffeineConfig;
 import dev.caffeine.dungeons.hud.HudPosition;
 import dev.caffeine.dungeons.pet.PetHudRenderer;
 import dev.caffeine.dungeons.pet.PetTracker;
-import me.shedaniel.autoconfig.AutoConfig;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(HandledScreen.class)
@@ -35,8 +34,8 @@ public class HandledScreenMixin {
                                       double horizAmount, double vertAmount,
                                       CallbackInfoReturnable<Boolean> cir) {
         if (!AccessoryTracker.getInstance().isInBagSession()) return;
-        CaffeineConfig config = AutoConfig.getConfigHolder(CaffeineConfig.class).getConfig();
-        HudPosition pos = config.accessoryHud.pos;
+        if (!CaffeineConfig.get().accessoryHud.enabled) return;
+        HudPosition pos = CaffeineConfig.accessoryHudPos();
         if (AccessoryHudRenderer.isMouseOver(pos, (int) mouseX, (int) mouseY)) {
             AccessoryHudRenderer.scroll((int)(-vertAmount * 11));
             cir.setReturnValue(true);
@@ -70,10 +69,9 @@ public class HandledScreenMixin {
     private void onScrollPetHud(double mouseX, double mouseY,
                                 double horizAmount, double vertAmount,
                                 CallbackInfoReturnable<Boolean> cir) {
-        CaffeineConfig config = AutoConfig.getConfigHolder(CaffeineConfig.class).getConfig();
-        if (!config.petHud.enabled) return;
+        if (!CaffeineConfig.get().petHud.enabled) return;
         if (!PetTracker.getInstance().isInBagSession()) return;
-        HudPosition pos = config.petHud.pos;
+        HudPosition pos = CaffeineConfig.petHudPos();
         if (PetHudRenderer.isMouseOver(pos, (int) mouseX, (int) mouseY)) {
             PetHudRenderer.scroll((int)(-vertAmount * 11));
             cir.setReturnValue(true);

@@ -1,7 +1,6 @@
 package dev.caffeine.dungeons.hud;
 
 import dev.caffeine.dungeons.config.CaffeineConfig;
-import me.shedaniel.autoconfig.AutoConfig;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -128,7 +127,7 @@ public class GuiPositionEditor extends Screen {
     public boolean shouldPause() { return false; }
 
     private static void saveConfig() {
-        AutoConfig.getConfigHolder(CaffeineConfig.class).save();
+        CaffeineConfig.getConfig().save();
     }
 
     private static boolean isOver(int mx, int my, HudPosition pos, int w, int h) {

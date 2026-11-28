@@ -1,14 +1,17 @@
 package dev.caffeine.dungeons.command;
 
 import dev.caffeine.dungeons.config.CaffeineConfig;
+import dev.caffeine.dungeons.config.ConfigScreen;
 import dev.caffeine.dungeons.hud.GuiEditManager;
 import dev.caffeine.dungeons.screen.PartyChatListener;
 import dev.caffeine.dungeons.screen.PartyScreen;
 import dev.caffeine.dungeons.screen.TitleScreen;
-import me.shedaniel.autoconfig.AutoConfig;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.Screen;
+
+import java.lang.reflect.Constructor;
 
 public final class CommandRegistry {
 
@@ -21,11 +24,11 @@ public final class CommandRegistry {
                         ClientCommandManager.literal("cdm")
                                 .then(ClientCommandManager.literal("config")
                                         .executes(context -> {
-                                            MinecraftClient.getInstance().send(() ->
-                                                    MinecraftClient.getInstance().setScreen(
-                                                            AutoConfig.getConfigScreen(CaffeineConfig.class, null).get()
-                                                    )
-                                            );
+                                            MinecraftClient.getInstance().send(() -> {
+                                                MinecraftClient.getInstance().setScreen(
+                                                        new ConfigScreen(MinecraftClient.getInstance().currentScreen)
+                                                );
+                                            });
                                             return 1;
                                         })
                                 )

@@ -3,7 +3,6 @@ package dev.caffeine.dungeons.pet;
 import dev.caffeine.dungeons.config.CaffeineConfig;
 import dev.caffeine.dungeons.hud.GuiEditManager;
 import dev.caffeine.dungeons.hud.HudPosition;
-import me.shedaniel.autoconfig.AutoConfig;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
@@ -46,8 +45,7 @@ public class PetHudRenderer {
     }
 
     public static boolean handleClick(double screenMouseX, double screenMouseY) {
-        CaffeineConfig config = AutoConfig.getConfigHolder(CaffeineConfig.class).getConfig();
-        HudPosition pos = config.petHud.pos;
+        HudPosition pos = CaffeineConfig.petHudPos();
         if (pos.scale <= 0) return false;
 
         double localX = (screenMouseX - pos.x) / pos.scale;
@@ -66,13 +64,12 @@ public class PetHudRenderer {
     public static void render(DrawContext context) {
         clickAreas.clear();
 
-        CaffeineConfig config = AutoConfig.getConfigHolder(CaffeineConfig.class).getConfig();
-        if (!config.petHud.enabled) return;
+        if (!CaffeineConfig.get().petHud.enabled) return;
         if (!PetTracker.getInstance().isInBagSession()) return;
 
         MinecraftClient mc    = MinecraftClient.getInstance();
         TextRenderer tr       = mc.textRenderer;
-        HudPosition pos       = config.petHud.pos;
+        HudPosition pos       = CaffeineConfig.petHudPos();
         int screenH           = mc.getWindow().getScaledHeight();
 
         pos.getX(MARGIN);
@@ -83,7 +80,7 @@ public class PetHudRenderer {
 
         GuiEditManager.register("Missing Pets", pos, MIN_PANEL_W, 60);
 
-        if (config.petHud.style == CaffeineConfig.PetHudStyle.TEXT) {
+        if (CaffeineConfig.petHudStyle().equalsIgnoreCase("TEXT")) {
             var matrices = context.getMatrices();
             matrices.pushMatrix();
             matrices.translate(pos.x, pos.y);

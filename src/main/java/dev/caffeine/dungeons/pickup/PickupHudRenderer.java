@@ -47,9 +47,8 @@ public final class PickupHudRenderer {
         int screenW = client.getWindow().getScaledWidth();
         int screenH = client.getWindow().getScaledHeight();
 
-        CaffeineConfig config = me.shedaniel.autoconfig.AutoConfig.getConfigHolder(CaffeineConfig.class).getConfig();
-        HudPosition pos = config.pickupHud.pos;
-        boolean textStyle = config.pickupHud.style == CaffeineConfig.PickupHudStyle.TEXT;
+        HudPosition pos = CaffeineConfig.pickupHudPos();
+        boolean textStyle = CaffeineConfig.pickupHudStyle().equalsIgnoreCase("TEXT");
 
         int rowH = textStyle ? TEXT_ROW_HEIGHT : ROW_HEIGHT;
         int rowGap = textStyle ? TEXT_ROW_GAP : ROW_GAP;
@@ -84,14 +83,14 @@ public final class PickupHudRenderer {
             }
             entry.animatedBottomY += (targetRelBottomY - entry.animatedBottomY) * VERTICAL_LERP;
 
-            drawEntry(context, entry, entry.animatedBottomY, rowH, now, config.pickupHud.style);
+            drawEntry(context, entry, entry.animatedBottomY, rowH, now, textStyle);
         }
 
         matrices.popMatrix();
     }
 
     private static void drawEntry(DrawContext context, PickupEntry entry, float bottomY, int rowH,
-                                  long now, CaffeineConfig.PickupHudStyle style) {
+                                  long now, boolean textStyle) {
         float alpha = entry.alpha(now);
         if (alpha <= 0f) return;
 
@@ -105,7 +104,7 @@ public final class PickupHudRenderer {
 
         int top = Math.round(bottomY) - rowH;
 
-        if (style == CaffeineConfig.PickupHudStyle.TEXT) {
+        if (textStyle) {
             int countW = textRenderer.getWidth(countText);
             int nameW = textRenderer.getWidth(rawName);
             int textY = top + (rowH - textRenderer.fontHeight) / 2;

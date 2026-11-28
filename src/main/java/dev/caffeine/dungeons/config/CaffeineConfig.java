@@ -1,158 +1,240 @@
 package dev.caffeine.dungeons.config;
 
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.reflect.TypeToken;
 import dev.caffeine.dungeons.hud.HudPosition;
-import me.shedaniel.autoconfig.ConfigData;
-import me.shedaniel.autoconfig.annotation.Config;
-import me.shedaniel.autoconfig.annotation.ConfigEntry;
 
-@Config(name = "caffeine_dungeons")
-public class CaffeineConfig implements ConfigData {
+import java.io.IOException;
+import java.lang.reflect.Type;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 
-    @ConfigEntry.Gui.CollapsibleObject
-    public RarityIndicatorSettings rarityIndicator = new RarityIndicatorSettings();
+/**
+ * Simple configuration for Caffeine Dungeons Mod.
+ * Replaces DungeonConfig with a lightweight custom solution.
+ * Uses Gson for JSON persistence.
+ */
+public class CaffeineConfig {
 
-    @ConfigEntry.Gui.CollapsibleObject
-    public CooldownHudSettings cooldownHud = new CooldownHudSettings();
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final Type STRING_LIST_TYPE = new TypeToken<List<String>>(){}.getType();
 
-    @ConfigEntry.Gui.CollapsibleObject
-    public BuffHudSettings buffHud = new BuffHudSettings();
+    private static CaffeineConfig INSTANCE;
+    private static Path CONFIG_FILE;
 
-    @ConfigEntry.Gui.CollapsibleObject
-    public AccessoryHudSettings accessoryHud = new AccessoryHudSettings();
+    // ==================== GENERAL ====================
+    public RarityIndicator rarityIndicator = new RarityIndicator();
 
-    @ConfigEntry.Gui.CollapsibleObject
-    public PickupHudSettings pickupHud = new PickupHudSettings();
+    // ==================== HUDS ====================
+    public CooldownHud cooldownHud = new CooldownHud();
+    public BuffHud buffHud = new BuffHud();
+    public AccessoryHud accessoryHud = new AccessoryHud();
+    public PickupHud pickupHud = new PickupHud();
+    public SkillXpHud skillXpHud = new SkillXpHud();
+    public VitalsHud vitalsHud = new VitalsHud();
+    public PetHud petHud = new PetHud();
+    public PetDisplayHud petDisplayHud = new PetDisplayHud();
 
-    @ConfigEntry.Gui.CollapsibleObject
-    public SkillXpHudSettings skillXpHud = new SkillXpHudSettings();
+    // ==================== ESSENCE HIGHLIGHT ====================
+    public EssenceHighlight essenceHighlight = new EssenceHighlight();
 
-    @ConfigEntry.Gui.CollapsibleObject
-    public VitalsHudSettings vitalsHud = new VitalsHudSettings();
+    // ==================== DEVELOPER ====================
+    public Developer developer = new Developer();
 
-    @ConfigEntry.Gui.CollapsibleObject
-    public PetHudSettings petHud = new PetHudSettings();
+    // ==================== NESTED CLASSES ====================
 
-    @ConfigEntry.Gui.CollapsibleObject
-    public PetDisplayHudSettings petDisplayHud = new PetDisplayHudSettings();
-
-    @ConfigEntry.Gui.CollapsibleObject(startExpanded = false)
-    public DevSettings dev = new DevSettings();
-
-    public enum IndicatorStyle { CIRCLE, SQUARE, BORDER }
-    public enum CooldownHudStyle { PANELS, TEXT }
-    public enum BuffHudStyle { PANELS, TEXT }
-    public enum AccessoryHudStyle { PANELS, TEXT }
-    public enum PickupHudStyle { PANELS, TEXT }
-    public enum SkillXpHudStyle { PANELS, TEXT }
-    public enum PetHudStyle { PANELS, TEXT }
-    public enum PetDisplayHudStyle { PANELS, TEXT }
-
-    public static class RarityIndicatorSettings implements ConfigData {
+    public static class RarityIndicator {
         public boolean enabled = true;
-
-        @ConfigEntry.Gui.EnumHandler(option = ConfigEntry.Gui.EnumHandler.EnumDisplayOption.BUTTON)
-        public IndicatorStyle style = IndicatorStyle.CIRCLE;
-
-        @ConfigEntry.BoundedDiscrete(min = 10, max = 100)
-        public int alpha = 50;
+        public String style = "CIRCLE"; // CIRCLE, SQUARE, BORDER
+        public int alpha = 50; // 10-100
     }
 
-    public static class CooldownHudSettings implements ConfigData {
+    public static class CooldownHud {
         public boolean enabled = true;
-
-        @ConfigEntry.Gui.EnumHandler(option = ConfigEntry.Gui.EnumHandler.EnumDisplayOption.BUTTON)
-        public CooldownHudStyle style = CooldownHudStyle.PANELS;
-
-        @ConfigEntry.Gui.Excluded
+        public String style = "PANELS"; // PANELS, TEXT
         public HudPosition pos = new HudPosition();
     }
 
-    public static class BuffHudSettings implements ConfigData {
+    public static class BuffHud {
         public boolean enabled = true;
-
-        @ConfigEntry.Gui.EnumHandler(option = ConfigEntry.Gui.EnumHandler.EnumDisplayOption.BUTTON)
-        public BuffHudStyle style = BuffHudStyle.PANELS;
-
-        @ConfigEntry.Gui.Excluded
+        public String style = "PANELS"; // PANELS, TEXT
         public HudPosition pos = new HudPosition();
     }
 
-    public static class AccessoryHudSettings implements ConfigData {
+    public static class AccessoryHud {
         public boolean enabled = true;
-
-        @ConfigEntry.Gui.EnumHandler(option = ConfigEntry.Gui.EnumHandler.EnumDisplayOption.BUTTON)
-        public AccessoryHudStyle style = AccessoryHudStyle.PANELS;
-
-        @ConfigEntry.Gui.Excluded
+        public String style = "PANELS"; // PANELS, TEXT
         public HudPosition pos = new HudPosition();
     }
 
-    public static class PickupHudSettings implements ConfigData {
+    public static class PickupHud {
         public boolean enabled = true;
-
-        @ConfigEntry.Gui.EnumHandler(option = ConfigEntry.Gui.EnumHandler.EnumDisplayOption.BUTTON)
-        public PickupHudStyle style = PickupHudStyle.PANELS;
-
-        @ConfigEntry.Gui.Excluded
-        public HudPosition pos = new HudPosition();
-        { pos.scale = 0.7f; }
+        public String style = "PANELS"; // PANELS, TEXT
+        public HudPosition pos = new HudPosition(0.7f);
     }
 
-    public static class SkillXpHudSettings implements ConfigData {
+    public static class SkillXpHud {
         public boolean enabled = true;
-
-        @ConfigEntry.Gui.EnumHandler(option = ConfigEntry.Gui.EnumHandler.EnumDisplayOption.BUTTON)
-        public SkillXpHudStyle style = SkillXpHudStyle.PANELS;
-
-        @ConfigEntry.Gui.Excluded
+        public String style = "PANELS"; // PANELS, TEXT
         public HudPosition pos = new HudPosition();
     }
 
-    public static class VitalsHudSettings implements ConfigData {
-        @ConfigEntry.Gui.CollapsibleObject
-        public VitalBarSettings health = new VitalBarSettings();
-
-        @ConfigEntry.Gui.CollapsibleObject
-        public VitalBarSettings mana = new VitalBarSettings();
-
-        @ConfigEntry.Gui.CollapsibleObject
-        public VitalBarSettings defense = new VitalBarSettings();
-
-        @ConfigEntry.Gui.CollapsibleObject
-        public VitalBarSettings speed = new VitalBarSettings();
+    public static class VitalsHud {
+        public VitalBar health = new VitalBar();
+        public VitalBar mana = new VitalBar();
+        public VitalBar defense = new VitalBar();
+        public VitalBar speed = new VitalBar();
     }
 
-    public static class VitalBarSettings implements ConfigData {
+    public static class VitalBar {
         public boolean enabled = true;
-
-        @ConfigEntry.Gui.Excluded
         public HudPosition pos = new HudPosition();
     }
 
-    public static class PetHudSettings implements ConfigData {
+    public static class PetHud {
         public boolean enabled = true;
-
-        @ConfigEntry.Gui.EnumHandler(option = ConfigEntry.Gui.EnumHandler.EnumDisplayOption.BUTTON)
-        public PetHudStyle style = PetHudStyle.PANELS;
-
-        @ConfigEntry.Gui.Excluded
+        public String style = "PANELS"; // PANELS, TEXT
         public HudPosition pos = new HudPosition();
     }
 
-    public static class PetDisplayHudSettings implements ConfigData {
+    public static class PetDisplayHud {
         public boolean enabled = true;
-
-        @ConfigEntry.Gui.EnumHandler(option = ConfigEntry.Gui.EnumHandler.EnumDisplayOption.BUTTON)
-        public PetDisplayHudStyle style = PetDisplayHudStyle.PANELS;
-
+        public String style = "PANELS"; // PANELS, TEXT
         public boolean showXpRing = true;
-
-        @ConfigEntry.Gui.Excluded
         public HudPosition pos = new HudPosition();
     }
 
-    public static class DevSettings implements ConfigData {
+    public static class EssenceHighlight {
+        public boolean enabled = true;
+        // Base64 encoded texture for the essence player head
+        public String headTextureBase64 = "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMjgwZDQ0Y2ExNWUzMDNhMTcxNGQ4ZDY4OGJjM2QwYzQ4NDhhZjQ4YmJlMTZiMzg4OTNlNjQyOThkZGNmZTEwZSJ9fX0=";
+        // Essence skull UUIDs (from NBT int array: [I;672693450,-1872252911,1897564433,-1935801148])
+        public List<String> essenceUuids = java.util.Arrays.asList(
+            "280d44ca-15e3-03a1-714d-8d688bc3d0c4",
+            "280d44ca-8e3c-fc11-711e-3d118a68bc3c"
+        );
+        // Blackberry purple default color (ARGB)
+        public int color = 0xFF5C3A6E;
+    }
+
+    public static class Developer {
         public String backendUrl = "https://caffeine-dungeons.duckdns.org";
         public String backendAdminKey = "";
+    }
+
+    // ==================== PUBLIC API ====================
+
+    public static void init(Path configDir) {
+        CONFIG_FILE = configDir.resolve("caffeine_dungeons.json");
+        load();
+    }
+
+    public static CaffeineConfig get() {
+        if (INSTANCE == null) {
+            INSTANCE = new CaffeineConfig();
+        }
+        return INSTANCE;
+    }
+
+    public static void load() {
+        if (CONFIG_FILE == null) return;
+
+        try {
+            if (Files.exists(CONFIG_FILE)) {
+                String json = Files.readString(CONFIG_FILE);
+                INSTANCE = GSON.fromJson(json, CaffeineConfig.class);
+                if (INSTANCE == null) INSTANCE = new CaffeineConfig();
+            } else {
+                INSTANCE = new CaffeineConfig();
+                save(); // Create default config file
+            }
+        } catch (IOException e) {
+            System.err.println("[Caffeine Dungeons] Failed to load config: " + e.getMessage());
+            INSTANCE = new CaffeineConfig();
+        }
+    }
+
+    public static void save() {
+        if (CONFIG_FILE == null || INSTANCE == null) return;
+
+        try {
+            String json = GSON.toJson(INSTANCE);
+            Files.writeString(CONFIG_FILE, json);
+        } catch (IOException e) {
+            System.err.println("[Caffeine Dungeons] Failed to save config: " + e.getMessage());
+        }
+    }
+
+    public static void reset() {
+        INSTANCE = new CaffeineConfig();
+        save();
+    }
+
+    // ==================== CONVENIENCE METHODS (DungeonConfigManager API compat) ====================
+
+    public static HudPosition cooldownHudPos() { return get().cooldownHud.pos; }
+    public static String cooldownHudStyle() { return get().cooldownHud.style; }
+
+    public static HudPosition buffHudPos() { return get().buffHud.pos; }
+    public static String buffHudStyle() { return get().buffHud.style; }
+
+    public static HudPosition accessoryHudPos() { return get().accessoryHud.pos; }
+    public static String accessoryHudStyle() { return get().accessoryHud.style; }
+
+    public static HudPosition pickupHudPos() { return get().pickupHud.pos; }
+    public static String pickupHudStyle() { return get().pickupHud.style; }
+
+    public static HudPosition skillXpHudPos() { return get().skillXpHud.pos; }
+    public static String skillXpHudStyle() { return get().skillXpHud.style; }
+
+    public static HudPosition vitalsHealthPos() { return get().vitalsHud.health.pos; }
+    public static HudPosition vitalsManaPos() { return get().vitalsHud.mana.pos; }
+    public static HudPosition vitalsDefensePos() { return get().vitalsHud.defense.pos; }
+    public static HudPosition vitalsSpeedPos() { return get().vitalsHud.speed.pos; }
+
+    public static HudPosition petHudPos() { return get().petHud.pos; }
+    public static String petHudStyle() { return get().petHud.style; }
+
+    public static HudPosition petDisplayHudPos() { return get().petDisplayHud.pos; }
+    public static String petDisplayHudStyle() { return get().petDisplayHud.style; }
+
+    // For GuiPositionEditor
+    public static CaffeineConfig getConfig() { return get(); }
+
+    // ==================== VALIDATION HELPERS ====================
+
+    public static boolean isValidStyle(String style, String... validStyles) {
+        for (String valid : validStyles) {
+            if (valid.equalsIgnoreCase(style)) return true;
+        }
+        return false;
+    }
+
+    public static boolean isValidUuid(String uuid) {
+        try {
+            UUID.fromString(uuid);
+            return true;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    public static boolean isValidTextureUrl(String url) {
+        return url.startsWith("http://textures.minecraft.net/texture/") ||
+               url.startsWith("https://textures.minecraft.net/texture/");
+    }
+
+    public static List<UUID> parseUuids(List<String> uuids) {
+        List<UUID> result = new ArrayList<>();
+        for (String s : uuids) {
+            try {
+                result.add(UUID.fromString(s));
+            } catch (IllegalArgumentException ignored) {}
+        }
+        return result;
     }
 }

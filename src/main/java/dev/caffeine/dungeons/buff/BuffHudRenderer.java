@@ -3,7 +3,6 @@ package dev.caffeine.dungeons.buff;
 import dev.caffeine.dungeons.config.CaffeineConfig;
 import dev.caffeine.dungeons.hud.GuiEditManager;
 import dev.caffeine.dungeons.hud.HudPosition;
-import me.shedaniel.autoconfig.AutoConfig;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
@@ -28,11 +27,10 @@ public class BuffHudRenderer {
     private static final int TIMER_COL = 0xFFAAAAAA;
 
     public static void render(DrawContext context) {
-        CaffeineConfig config = AutoConfig.getConfigHolder(CaffeineConfig.class).getConfig();
         BuffTracker tracker   = BuffTracker.getInstance();
         MinecraftClient mc    = MinecraftClient.getInstance();
         TextRenderer tr       = mc.textRenderer;
-        HudPosition pos       = config.buffHud.pos;
+        HudPosition pos       = CaffeineConfig.buffHudPos();
 
         // Resolve default position (top-right) on first render
         int defaultX = mc.getWindow().getScaledWidth() - MIN_PANEL_W - MARGIN;
@@ -63,7 +61,7 @@ public class BuffHudRenderer {
         matrices.translate(pos.x, pos.y);
         matrices.scale(pos.scale, pos.scale);
 
-        if (config.buffHud.style == CaffeineConfig.BuffHudStyle.TEXT) {
+        if (CaffeineConfig.buffHudStyle().equalsIgnoreCase("TEXT")) {
             renderText(context, daily, tempEvent, boosters, tempBuffs);
         } else {
             renderPanel(context, daily, tempEvent, boosters, tempBuffs,

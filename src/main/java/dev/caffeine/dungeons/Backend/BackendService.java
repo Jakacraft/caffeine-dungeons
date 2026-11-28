@@ -4,7 +4,6 @@ import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import dev.caffeine.dungeons.CaffeineDungeons;
 import dev.caffeine.dungeons.config.CaffeineConfig;
-import me.shedaniel.autoconfig.AutoConfig;
 import net.minecraft.client.network.ClientPlayerEntity;
 
 import java.time.Instant;
@@ -99,9 +98,8 @@ public final class BackendService {
     }
 
     private synchronized BackendClient getClient() {
-        CaffeineConfig config = AutoConfig.getConfigHolder(CaffeineConfig.class).getConfig();
-        String url = config.dev.backendUrl.trim();
-        String key = config.dev.backendAdminKey.trim();
+        String url = CaffeineConfig.get().developer.backendUrl.trim();
+        String key = CaffeineConfig.get().developer.backendAdminKey.trim();
 
         if (url.isEmpty() || key.isEmpty()) return null;
 
