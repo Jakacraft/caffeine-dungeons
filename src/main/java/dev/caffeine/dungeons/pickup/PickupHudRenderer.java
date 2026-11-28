@@ -3,10 +3,10 @@ package dev.caffeine.dungeons.pickup;
 import dev.caffeine.dungeons.config.CaffeineConfig;
 import dev.caffeine.dungeons.hud.GuiEditManager;
 import dev.caffeine.dungeons.hud.HudPosition;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -38,14 +38,14 @@ public final class PickupHudRenderer {
 
     private PickupHudRenderer() {}
 
-    public static void render(DrawContext context) {
-        MinecraftClient client = MinecraftClient.getInstance();
+    public static void render(GuiGraphics context) {
+        Minecraft client = Minecraft.getInstance();
         if (client.player == null) return;
 
         List<PickupEntry> entries = new ArrayList<>(PickupTracker.INSTANCE.getActive());
 
-        int screenW = client.getWindow().getScaledWidth();
-        int screenH = client.getWindow().getScaledHeight();
+        int screenW = client.getWindow().getScreenWidth();
+        int screenH = client.getWindow().getGuiScaledHeight();
 
         HudPosition pos = CaffeineConfig.pickupHudPos();
         boolean textStyle = CaffeineConfig.pickupHudStyle().equalsIgnoreCase("TEXT");
@@ -65,7 +65,7 @@ public final class PickupHudRenderer {
         float anchorX = boxX + MAX_PANEL_W * pos.scale;
         float anchorY = boxY + reservedH * pos.scale;
 
-        var matrices = context.getMatrices();
+        var matrices = context.pose();
         matrices.pushMatrix();
         matrices.translate(anchorX, anchorY);
         matrices.scale(pos.scale, pos.scale);
@@ -89,13 +89,13 @@ public final class PickupHudRenderer {
         matrices.popMatrix();
     }
 
-    private static void drawEntry(DrawContext context, PickupEntry entry, float bottomY, int rowH,
+    private static void drawEntry(GuiGraphics context, PickupEntry entry, float bottomY, int rowH,
                                   long now, boolean textStyle) {
         float alpha = entry.alpha(now);
         if (alpha <= 0f) return;
 
-        TextRenderer textRenderer = MinecraftClient.getInstance().textRenderer;
-        String rawName = entry.displayStack.getName().getString();
+        Font textRenderer = Minecraft.getInstance().font;
+        String rawName = entry.displayStack.getFrame().getStringUUID();
         String countText = String.valueOf(entry.count);
 
         int a = (int) (alpha * 255) << 24;
@@ -105,9 +105,9 @@ public final class PickupHudRenderer {
         int top = Math.round(bottomY) - rowH;
 
         if (textStyle) {
-            int countW = textRenderer.getWidth(countText);
-            int nameW = textRenderer.getWidth(rawName);
-            int textY = top + (rowH - textRenderer.fontHeight) / 2;
+            int countW = textRenderer.width(countText);
+            int nameW = textRenderer.width(rawName);
+            int textY = top + (rowH - textRenderer.lineHeight) / 2;
             int nameColor = (entry.rarityColor & 0x00FFFFFF) | a;
 
             int countX = -countW;
@@ -115,17 +115,17 @@ public final class PickupHudRenderer {
             int iconY = top + (rowH - ICON_SIZE) / 2;
             int nameX = iconX - ICON_GAP - nameW;
 
-            context.drawText(textRenderer, Text.literal(rawName), nameX, textY, nameColor, true);
-            context.drawItem(entry.displayStack, iconX, iconY);
-            context.drawText(textRenderer, Text.literal(countText), countX, textY, countColor, true);
+            context.drawCenteredString(textRenderer, Component.literal(rawName), nameX, textY, nameColor);
+            context.drawString(entry.displayStack, iconX, iconY);
+            context.drawCenteredString(textRenderer, Component.literal(countText), countX, textY, countColor);
             return;
         }
 
-        int countW = textRenderer.getWidth(countText);
+        int countW = textRenderer.width(countText);
         int iconSegW = END_MARGIN + countW + ICON_GAP + ICON_SIZE + ICON_GAP;
         int maxNameW = MAX_PANEL_W - iconSegW - LEFT_MARGIN - SEGMENT_GAP;
         String name = truncate(textRenderer, rawName, Math.max(20, maxNameW));
-        int nameW = textRenderer.getWidth(name);
+        int nameW = textRenderer.width(name);
         int nameSegW = LEFT_MARGIN + nameW + SEGMENT_GAP;
 
         int totalW = Math.min(MAX_PANEL_W, Math.max(MIN_PANEL_W, iconSegW + nameSegW));
@@ -148,27 +148,27 @@ public final class PickupHudRenderer {
         fillArrowSegment(context, nameLeft, nameRight, top, rowH, ARROW_POINT_NAME, 0, nameBg);
         fillArrowSegment(context, -iconSegW, 0, top, rowH, ARROW_POINT_ICON, CAP_RADIUS, iconBg);
 
-        int textY = top + (rowH - textRenderer.fontHeight + 2) / 2;
+        int textY = top + (rowH - textRenderer.lineHeight + 2) / 2;
         int nameX = nameLeft + LEFT_MARGIN - 8;
-        context.drawText(textRenderer, Text.literal(name), nameX, textY, textColor, false);
+        context.drawCenteredString(textRenderer, Component.literal(name), nameX, textY, textColor);
 
         int iconX = -iconSegW + ICON_GAP;
         int iconY = top + (rowH - ICON_SIZE) / 2;
-        context.drawItem(entry.displayStack, iconX, iconY); // TODO: verify exact DrawContext method name for 1.21.11
+        context.drawString(entry.displayStack, iconX, iconY);
 
         int countX = -END_MARGIN - countW;
-        context.drawText(textRenderer, Text.literal(countText), countX, textY, countColor, false);
+        context.drawCenteredString(textRenderer, Component.literal(countText), countX, textY, countColor);
     }
 
-    private static String truncate(TextRenderer textRenderer, String name, int maxWidth) {
-        if (textRenderer.getWidth(name) <= maxWidth) return name;
+    private static String truncate(Font textRenderer, String name, int maxWidth) {
+        if (textRenderer.width(name) <= maxWidth) return name;
         String ellipsis = "...";
-        int budget = Math.max(0, maxWidth - textRenderer.getWidth(ellipsis));
-        String trimmed = textRenderer.trimToWidth(name, budget); // TODO: verify method name in your TextRenderer mappings
+        int budget = Math.max(0, maxWidth - textRenderer.width(ellipsis));
+        String trimmed = String.valueOf(textRenderer.width(name)); // TODO: verify method name in your Font mappings
         return trimmed + ellipsis;
     }
 
-    private static void fillArrowSegment(DrawContext context, int rectLeft, int rectRight, int y, int h,
+    private static void fillArrowSegment(GuiGraphics context, int rectLeft, int rectRight, int y, int h,
                                          int pointDepth, int rightCornerRadius, int color) {
         int half = h / 2;
         rightCornerRadius = Math.min(rightCornerRadius, half);

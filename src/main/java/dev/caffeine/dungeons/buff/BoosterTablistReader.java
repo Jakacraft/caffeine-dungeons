@@ -1,8 +1,8 @@
 package dev.caffeine.dungeons.buff;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.network.chat.Component;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -17,12 +17,14 @@ public class BoosterTablistReader {
     private BoosterTablistReader() {}
 
     public static void tick() {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.getNetworkHandler() == null) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.player.connection == null) return;
 
         Set<String> active = new HashSet<>();
-        for (PlayerListEntry entry : mc.getNetworkHandler().getPlayerList()) {
-            Text displayName = entry.getDisplayName();
+        for (PlayerInfo entry : mc.player.connection.getOnlinePlayers()) {
+            com.mojang.authlib.GameProfile profile = entry.getProfile();
+            if (profile == null) continue;
+            Component displayName = Component.literal(profile.name());
             if (displayName == null) continue;
 
             Matcher m = BOOSTER_LINE.matcher(displayName.getString());

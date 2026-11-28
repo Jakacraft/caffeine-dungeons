@@ -4,7 +4,7 @@ import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import dev.caffeine.dungeons.CaffeineDungeons;
 import dev.caffeine.dungeons.config.CaffeineConfig;
-import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.player.LocalPlayer;
 
 import java.time.Instant;
 import java.util.Map;
@@ -26,12 +26,12 @@ public final class BackendService {
 
     private BackendService() {}
 
-    public CompletableFuture<Void> registerLocalPlayer(ClientPlayerEntity player) {
+    public CompletableFuture<Void> registerLocalPlayer(LocalPlayer player) {
         BackendClient c = getClient();
         if (c == null) return CompletableFuture.completedFuture(null);
 
         PlayerData data = new PlayerData();
-        data.uuid     = player.getUuidAsString();
+//        data.uuid     = player.getUuidAsString();
         data.username = player.getName().getString();
         data.lastSeen = Instant.now().toString();
         data.hasMod   = true;

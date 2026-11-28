@@ -9,8 +9,9 @@ import dev.caffeine.dungeons.buff.BuffTracker;
 import dev.caffeine.dungeons.realtime.RealtimeSender;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 
 import java.util.UUID;
 
@@ -77,7 +78,7 @@ public class AdminCommandRegistry {
                                                                             String filename = StringArgumentType.getString(ctx, "filename");
                                                                             RealtimeSender.resolveUuidByUsername(playerName)
                                                                                     .thenAccept(maybeUuid ->
-                                                                                            MinecraftClient.getInstance().execute(() -> {
+                                                                                            Minecraft.getInstance().execute(() -> {
                                                                                                 if (maybeUuid.isEmpty()) {
                                                                                                     feedback("§cPlayer not found: §f" + playerName);
                                                                                                     return;
@@ -102,7 +103,7 @@ public class AdminCommandRegistry {
                                                                             String soundId = StringArgumentType.getString(ctx, "soundId");
                                                                             RealtimeSender.resolveUuidByUsername(playerName)
                                                                                     .thenAccept(maybeUuid ->
-                                                                                            MinecraftClient.getInstance().execute(() -> {
+                                                                                            Minecraft.getInstance().execute(() -> {
                                                                                                 if (maybeUuid.isEmpty()) {
                                                                                                     feedback("§cPlayer not found: §f" + playerName);
                                                                                                     return;
@@ -125,15 +126,15 @@ public class AdminCommandRegistry {
     }
 
     private static boolean checkAdmin() {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return false;
-        if (mc.player.getUuid().equals(ADMIN_UUID)) return true;
+        if (mc.player.getUUID().equals(ADMIN_UUID)) return true;
         feedback("§cNo permission.");
         return false;
     }
 
     private static void feedback(String msg) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player != null) mc.player.sendMessage(Text.literal(msg), false);
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) mc.player.setCustomName((MutableComponent) Component.literal(msg));
     }
 }

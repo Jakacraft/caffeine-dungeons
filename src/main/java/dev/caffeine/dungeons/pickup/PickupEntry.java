@@ -1,6 +1,6 @@
 package dev.caffeine.dungeons.pickup;
 
-import net.minecraft.item.ItemStack;
+import net.minecraft.world.item.ItemStack;
 
 public class PickupEntry {
 

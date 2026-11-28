@@ -3,9 +3,10 @@ package dev.caffeine.dungeons.accessory;
 import dev.caffeine.dungeons.config.CaffeineConfig;
 import dev.caffeine.dungeons.hud.GuiEditManager;
 import dev.caffeine.dungeons.hud.HudPosition;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import org.joml.Matrix3x2fStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -74,15 +75,15 @@ public class AccessoryHudRenderer {
 
     // -------------------------------------------------------------------------
 
-    public static void render(DrawContext context) {
+    public static void render(GuiGraphics context) {
         clickAreas.clear();
 
         if (!AccessoryTracker.getInstance().isInBagSession()) return;
 
-        MinecraftClient mc    = MinecraftClient.getInstance();
-        TextRenderer tr       = mc.textRenderer;
+        Minecraft mc    = Minecraft .getInstance();
+        Font tr       = mc.font;
         HudPosition pos       = CaffeineConfig.accessoryHudPos();
-        int screenH           = mc.getWindow().getScaledHeight();
+        int screenH           = mc.getWindow().getGuiScaledHeight();
 
         pos.getX(MARGIN);
         pos.getY(MARGIN);
@@ -94,7 +95,7 @@ public class AccessoryHudRenderer {
         GuiEditManager.register("Missing Accessories", pos, MIN_PANEL_W, 60);
 
         if (CaffeineConfig.accessoryHudStyle().equalsIgnoreCase("TEXT")) {
-            var matrices = context.getMatrices();
+            Matrix3x2fStack matrices = context.pose();
             matrices.pushMatrix();
             matrices.translate(pos.x, pos.y);
             matrices.scale(pos.scale, pos.scale);
@@ -110,11 +111,11 @@ public class AccessoryHudRenderer {
                 : "§f✗ §cMissing " + missing.size() + " §7/ §f" + total;
 
         String unhideBtn = hiddenCount > 0 ? "§7[Unhide All (" + hiddenCount + ")]" : null;
-        int unhideBtnW   = unhideBtn != null ? tr.getWidth(unhideBtn) : 0;
+        int unhideBtnW   = unhideBtn != null ? tr.width(unhideBtn) : 0;
 
         List<RenderLine> lines = buildLines(missing);
         int contentW = computeContentWidth(tr, lines, header);
-        int headerRowW = tr.getWidth(header) + (unhideBtn != null ? unhideBtnW + 8 : 0);
+        int headerRowW = tr.width(header) + (unhideBtn != null ? unhideBtnW + 8 : 0);
         int panelW = Math.max(MIN_PANEL_W, Math.max(contentW, headerRowW + PADDING * 2));
 
         // Geometry
@@ -143,7 +144,7 @@ public class AccessoryHudRenderer {
         lastW = (int)(panelW * pos.scale);
         lastH = (int)(panelH * pos.scale);
 
-        var matrices = context.getMatrices();
+        Matrix3x2fStack matrices = context.pose();
         matrices.pushMatrix();
         matrices.translate(pos.x, pos.y);
         matrices.scale(pos.scale, pos.scale);
@@ -152,13 +153,13 @@ public class AccessoryHudRenderer {
         context.fill(0, 0, panelW, panelH, PANEL_BG);
 
         // Header
-        context.drawTextWithShadow(tr, header, PADDING, PADDING, 0xFFFFFFFF);
+        context.drawString(tr, header, PADDING, PADDING, 0xFFFFFFFF);
 
         // Unhide All button, right-aligned in header row
         if (unhideBtn != null) {
             int btnX = panelW - PADDING - unhideBtnW;
             int btnY = PADDING;
-            context.drawTextWithShadow(tr, unhideBtn, btnX, btnY, BTN_COL);
+            context.drawString(tr, unhideBtn, btnX, btnY, BTN_COL);
             clickAreas.add(new ClickArea(btnX, btnY, unhideBtnW, 9, () ->
                     AccessoryTracker.getInstance().unhideAll()));
         }
@@ -199,23 +200,23 @@ public class AccessoryHudRenderer {
     // TEXT style
     // -------------------------------------------------------------------------
 
-    private static void renderText(DrawContext ctx, TextRenderer tr,
+    private static void renderText(GuiGraphics ctx, Font tr,
                                    List<AccessoryEntry> missing) {
         int y = 0;
         AccessoryRarity lastRarity = null;
-        int floorW = tr.getWidth("F1 ");
+        int floorW = tr.width("F1 ");
         for (AccessoryEntry entry : missing) {
             if (entry.rarity() != lastRarity) {
                 if (lastRarity != null) y += 3;
-                ctx.drawTextWithShadow(tr,
+                ctx.drawString(tr,
                         "§l" + entry.rarity().displayName.toUpperCase(),
                         0, y, entry.rarity().argb());
                 y += RARITY_H;
                 lastRarity = entry.rarity();
             }
             String floorStr = entry.floor() != null ? "F" + entry.floor() + " " : "   ";
-            ctx.drawTextWithShadow(tr, floorStr, 0, y, FLOOR_COL);
-            ctx.drawTextWithShadow(tr, entry.name(), floorW, y, entry.rarity().argb());
+            ctx.drawString(tr, floorStr, 0, y, FLOOR_COL);
+            ctx.drawString(tr, entry.name(), floorW, y, entry.rarity().argb());
             y += ITEM_H;
         }
     }
@@ -224,18 +225,18 @@ public class AccessoryHudRenderer {
     // Width computation
     // -------------------------------------------------------------------------
 
-    private static int computeContentWidth(TextRenderer tr, List<RenderLine> lines, String header) {
-        int maxW = tr.getWidth(header);
+    private static int computeContentWidth(Font tr, List<RenderLine> lines, String header) {
+        int maxW = tr.width(header);
         for (RenderLine line : lines) {
             switch (line.type()) {
                 case RARITY_HEADER -> {
                     String boldName = "§l" + line.rarity().displayName.toUpperCase();
-                    maxW = Math.max(maxW, tr.getWidth(boldName) + tr.getWidth(" (" + line.count() + ")"));
+                    maxW = Math.max(maxW, tr.width(boldName) + tr.width(" (" + line.count() + ")"));
                 }
                 case ITEM -> {
                     String floorStr = line.entry().floor() != null
                             ? "F" + line.entry().floor() + " " : "   ";
-                    maxW = Math.max(maxW, tr.getWidth(floorStr) + tr.getWidth(line.entry().name()) + ICON_W + 4);
+                    maxW = Math.max(maxW, tr.width(floorStr) + tr.width(line.entry().name()) + ICON_W + 4);
                 }
                 case SEP -> {}
             }
@@ -247,7 +248,7 @@ public class AccessoryHudRenderer {
     // Line rendering
     // -------------------------------------------------------------------------
 
-    private static void drawRenderLine(DrawContext ctx, TextRenderer tr,
+    private static void drawRenderLine(GuiGraphics ctx, Font tr,
                                        RenderLine line, int y, int panelW) {
         switch (line.type()) {
             case SEP -> ctx.fill(PADDING, y + 2, panelW - PADDING, y + 3, SEP_COLOR);
@@ -255,28 +256,28 @@ public class AccessoryHudRenderer {
             case RARITY_HEADER -> {
                 AccessoryRarity r = line.rarity();
                 String boldName   = "§l" + r.displayName.toUpperCase();
-                int nameW         = tr.getWidth(boldName);
-                ctx.drawTextWithShadow(tr, boldName,
+                int nameW         = tr.width(boldName);
+                ctx.drawString(tr, boldName,
                         PADDING, y + 1, r.argb());
-                ctx.drawTextWithShadow(tr, " (" + line.count() + ")",
+                ctx.drawString(tr, " (" + line.count() + ")",
                         PADDING + nameW, y + 1, 0xFF888888);
             }
 
             case ITEM -> {
                 AccessoryEntry entry = line.entry();
-                int floorW     = tr.getWidth("F1 ");
+                int floorW     = tr.width("F1 ");
                 String floorStr = entry.floor() != null
                         ? "F" + entry.floor() + " " : "   ";
                 String name    = truncate(tr, entry.name(),
                         panelW - PADDING * 2 - floorW - ICON_W - 4);
-                ctx.drawTextWithShadow(tr, floorStr,
+                ctx.drawString(tr, floorStr,
                         PADDING, y + 1, FLOOR_COL);
-                ctx.drawTextWithShadow(tr, name,
+                ctx.drawString(tr, name,
                         PADDING + floorW, y + 1, entry.rarity().argb());
 
                 // X icon, right-aligned, hides this item for the session on click
                 int iconX = panelW - PADDING - ICON_W;
-                ctx.drawTextWithShadow(tr, "x", iconX, y + 1, ICON_COL);
+                ctx.drawString(tr, "x", iconX, y + 1, ICON_COL);
                 clickAreas.add(new ClickArea(iconX, y, ICON_W, ITEM_H, () ->
                         AccessoryTracker.getInstance().hide(entry.name())));
             }
@@ -319,9 +320,9 @@ public class AccessoryHudRenderer {
         };
     }
 
-    private static String truncate(TextRenderer tr, String text, int maxW) {
-        if (tr.getWidth(text) <= maxW) return text;
-        while (!text.isEmpty() && tr.getWidth(text + "…") > maxW)
+    private static String truncate(Font tr, String text, int maxW) {
+        if (tr.width(text) <= maxW) return text;
+        while (!text.isEmpty() && tr.width(text + "…") > maxW)
             text = text.substring(0, text.length() - 1);
         return text + "…";
     }

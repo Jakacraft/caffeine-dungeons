@@ -11,10 +11,8 @@ base {
 }
 
 repositories {
-    maven { url "https://maven.shedaniel.me/" }
     maven { url "https://maven.terraformersmc.com/releases" }
     mavenCentral()
-    mavenLocal()
 }
 
 loom {
@@ -27,7 +25,7 @@ loom {
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+    mappings loom.officialMojangMappings()
 
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
@@ -41,10 +39,6 @@ processResources {
     filesMatching("fabric.mod.json") {
         expand "version": project.version
     }
-}
-
-tasks.named('compileJava') { task ->
-    task.options.release = 21
 }
 
 tasks.withType(JavaCompile).configureEach { task ->

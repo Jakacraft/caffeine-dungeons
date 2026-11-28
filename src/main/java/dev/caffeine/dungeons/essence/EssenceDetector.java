@@ -1,10 +1,9 @@
 package dev.caffeine.dungeons.essence;
 
 import dev.caffeine.dungeons.config.CaffeineConfig;
-import net.minecraft.block.entity.SkullBlockEntity;
-import net.minecraft.component.type.ProfileComponent;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.level.block.entity.SkullBlockEntity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 
 import com.mojang.authlib.properties.Property;
 import java.util.Base64;
@@ -16,9 +15,9 @@ import java.util.Map;
 import java.util.Optional;
 
 public class EssenceDetector {
-    public static volatile BlockPos lastDetectedSkullPos = null;
-    public static final Map<BlockPos, Long> detectedSkulls = new ConcurrentHashMap<>();
-    public static boolean checkAndTrackEssenceSkull(SkullBlockEntity blockEntity, BlockPos pos) {
+    public static volatile net.minecraft.core.BlockPos lastDetectedSkullPos = null;
+    public static final Map<net.minecraft.core.BlockPos, Long> detectedSkulls = new ConcurrentHashMap<>();
+    public static boolean checkAndTrackEssenceSkull(SkullBlockEntity blockEntity, net.minecraft.core.BlockPos pos) {
         if (!CaffeineConfig.get().essenceHighlight.enabled) {
             return false;
         }
@@ -33,7 +32,7 @@ public class EssenceDetector {
     }
 
     public static boolean isEssenceSkull(SkullBlockEntity blockEntity) {
-        ProfileComponent profileComponent = blockEntity.getOwner();
+        Object profileComponent = blockEntity.getOwner();
         if (profileComponent == null) {
             return false;
         }
@@ -68,9 +67,9 @@ public class EssenceDetector {
         }
     }
 
-    private static Object extractGameProfile(ProfileComponent profileComponent) {
+    private static Object extractGameProfile(Object profileComponent) {
         // Try all declared fields
-        for (java.lang.reflect.Field f : ProfileComponent.class.getDeclaredFields()) {
+        for (java.lang.reflect.Field f : profileComponent.getClass().getDeclaredFields()) {
             f.setAccessible(true);
             try {
                 Object val = f.get(profileComponent);
@@ -82,7 +81,7 @@ public class EssenceDetector {
         String[] fieldNames = {"profile", "gameProfile", "owner", "profileComponent"};
         for (String fieldName : fieldNames) {
             try {
-                java.lang.reflect.Field f = ProfileComponent.class.getDeclaredField(fieldName);
+                java.lang.reflect.Field f = profileComponent.getClass().getDeclaredField(fieldName);
                 f.setAccessible(true);
                 Object val = f.get(profileComponent);
                 if (val != null && val.getClass().getSimpleName().contains("GameProfile")) {
@@ -227,17 +226,17 @@ public class EssenceDetector {
         long now = System.currentTimeMillis();
         detectedSkulls.entrySet().removeIf(entry -> now - entry.getValue() > 60000);
     }
-    public static Optional<BlockPos> getLastDetectedSkullPos() {
+    public static Optional<net.minecraft.core.BlockPos> getLastDetectedSkullPos() {
         return Optional.ofNullable(lastDetectedSkullPos);
     }
-    public static Map<BlockPos, Long> getDetectedSkulls() {
+    public static Map<net.minecraft.core.BlockPos, Long> getDetectedSkulls() {
         return detectedSkulls;
     }
     public static void clear() {
         detectedSkulls.clear();
         lastDetectedSkullPos = null;
     }
-    public static void onEssenceSkullDetected(BlockPos pos) {
+    public static void onEssenceSkullDetected(net.minecraft.core.BlockPos pos) {
         lastDetectedSkullPos = pos;
         detectedSkulls.put(pos, System.currentTimeMillis());
     }

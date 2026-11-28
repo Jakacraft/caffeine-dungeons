@@ -1,7 +1,7 @@
 package dev.caffeine.dungeons.realtime;
 
 import com.google.gson.JsonObject;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -18,6 +18,6 @@ public class RealtimeDispatcher {
         Consumer<JsonObject> handler = handlers.get(type);
         if (handler == null) return;
         // Socket callbacks run off the client thread — hop back on.
-        MinecraftClient.getInstance().execute(() -> handler.accept(data));
+        Minecraft.getInstance().execute(() -> handler.accept(data));
     }
 }

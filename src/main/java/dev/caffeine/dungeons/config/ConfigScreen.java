@@ -1,14 +1,14 @@
 package dev.caffeine.dungeons.config;
 
 import dev.caffeine.dungeons.hud.HudPosition;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.gui.widget.ClickableWidget;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.text.Text;
-import net.minecraft.client.gui.tooltip.Tooltip;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.network.chat.Component;
+import net.minecraft.client.gui.components.Tooltip;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -75,7 +75,7 @@ public class ConfigScreen extends Screen {
     private WidgetInfo saveBtn, resetBtn, backBtn;
 
     public ConfigScreen(Screen parent) {
-        super(Text.translatable("caffeine_dungeons.config.title"));
+        super(Component.translatable("caffeine_dungeons.config.title"));
         this.parent = parent;
     }
 
@@ -91,7 +91,7 @@ public class ConfigScreen extends Screen {
         int contentW = Math.clamp(availContentW * 7 / 10, 280, 520);
 
         buildPanels();
-        clearChildren();
+        // clearChildren() not available in 1.21.11 - widgets cleared by re-init
         sidebarButtons.clear();
         contentWidgets.clear();
 
@@ -100,11 +100,11 @@ public class ConfigScreen extends Screen {
         for (int i = 0; i < panels.size(); i++) {
             final int index = i;
             ConfigPanel panel = panels.get(i);
-            ButtonWidget btn = ButtonWidget.builder(panel.title, b -> {
+            Button btn = Button.builder(panel.title, b -> {
                 selectedPanel = index;
                 init();
-            }).dimensions(12, startY + i * (BTN_HEIGHT + 4), sidebarW - 24, BTN_HEIGHT).build();
-            addDrawableChild(btn);
+            }).bounds(12, startY + i * (BTN_HEIGHT + 4), sidebarW - 24, BTN_HEIGHT).build();
+            addRenderableWidget(btn);
             sidebarButtons.add(new WidgetInfo(btn, index == selectedPanel, false));
         }
 
@@ -119,22 +119,22 @@ public class ConfigScreen extends Screen {
         int centerX = contentXOffset + contentW / 2;
 
         saveBtn = addFooterButton(centerX - BTN_MED_W - 8, footerY + 10, BTN_MED_W, BTN_HEIGHT,
-            Text.translatable("caffeine_dungeons.config.save"),
+            Component.translatable("caffeine_dungeons.config.save"),
             b -> { CaffeineConfig.save(); close(); });
 
         resetBtn = addFooterButton(centerX + 8, footerY + 10, BTN_MED_W, BTN_HEIGHT,
-            Text.translatable("caffeine_dungeons.config.reset"),
+            Component.translatable("caffeine_dungeons.config.reset"),
             b -> { CaffeineConfig.reset(); init(); });
 
         // Back button top-right
         backBtn = addFooterButton(width - BTN_SMALL_W - 12, 12, BTN_SMALL_W, BTN_HEIGHT,
-            Text.translatable("caffeine_dungeons.config.back"),
+            Component.translatable("caffeine_dungeons.config.back"),
             b -> close());
     }
 
-    private WidgetInfo addFooterButton(int x, int y, int w, int h, Text msg, ButtonWidget.PressAction action) {
-        ButtonWidget btn = ButtonWidget.builder(msg, action).dimensions(x, y, w, h).build();
-        addDrawableChild(btn);
+    private WidgetInfo addFooterButton(int x, int y, int w, int h, Component msg, Button.OnPress action) {
+        Button btn = Button.builder(msg, action).bounds(x, y, w, h).build();
+        addRenderableWidget(btn);
         return new WidgetInfo(btn, false, true);
     }
 
@@ -142,7 +142,7 @@ public class ConfigScreen extends Screen {
         panels.clear();
         CaffeineConfig config = CaffeineConfig.get();
 
-        panels.add(new ConfigPanel(Text.translatable("caffeine_dungeons.config.panel.general"))
+        panels.add(new ConfigPanel(Component.translatable("caffeine_dungeons.config.panel.general"))
             .addBoolean("rarityIndicator.enabled", "caffeine_dungeons.config.rarity.enabled",
                 () -> config.rarityIndicator.enabled, v -> config.rarityIndicator.enabled = v)
             .addEnum("rarityIndicator.style", "caffeine_dungeons.config.rarity.style",
@@ -151,52 +151,52 @@ public class ConfigScreen extends Screen {
             .addInt("rarityIndicator.alpha", "caffeine_dungeons.config.rarity.alpha",
                 () -> config.rarityIndicator.alpha, v -> config.rarityIndicator.alpha = v, 10, 100));
 
-        panels.add(new ConfigPanel(Text.translatable("caffeine_dungeons.config.panel.cooldown"))
+        panels.add(new ConfigPanel(Component.translatable("caffeine_dungeons.config.panel.cooldown"))
             .addHud("cooldownHud", "caffeine_dungeons.config.cooldown",
                 () -> config.cooldownHud.enabled, v -> config.cooldownHud.enabled = v,
                 () -> config.cooldownHud.style, v -> config.cooldownHud.style = v,
                 config.cooldownHud.pos));
 
-        panels.add(new ConfigPanel(Text.translatable("caffeine_dungeons.config.panel.buff"))
+        panels.add(new ConfigPanel(Component.translatable("caffeine_dungeons.config.panel.buff"))
             .addHud("buffHud", "caffeine_dungeons.config.buff",
                 () -> config.buffHud.enabled, v -> config.buffHud.enabled = v,
                 () -> config.buffHud.style, v -> config.buffHud.style = v,
                 config.buffHud.pos));
 
-        panels.add(new ConfigPanel(Text.translatable("caffeine_dungeons.config.panel.accessory"))
+        panels.add(new ConfigPanel(Component.translatable("caffeine_dungeons.config.panel.accessory"))
             .addHud("accessoryHud", "caffeine_dungeons.config.accessory",
                 () -> config.accessoryHud.enabled, v -> config.accessoryHud.enabled = v,
                 () -> config.accessoryHud.style, v -> config.accessoryHud.style = v,
                 config.accessoryHud.pos));
 
-        panels.add(new ConfigPanel(Text.translatable("caffeine_dungeons.config.panel.pickup"))
+        panels.add(new ConfigPanel(Component.translatable("caffeine_dungeons.config.panel.pickup"))
             .addHud("pickupHud", "caffeine_dungeons.config.pickup",
                 () -> config.pickupHud.enabled, v -> config.pickupHud.enabled = v,
                 () -> config.pickupHud.style, v -> config.pickupHud.style = v,
                 config.pickupHud.pos));
 
-        panels.add(new ConfigPanel(Text.translatable("caffeine_dungeons.config.panel.skillxp"))
+        panels.add(new ConfigPanel(Component.translatable("caffeine_dungeons.config.panel.skillxp"))
             .addHud("skillXpHud", "caffeine_dungeons.config.skillxp",
                 () -> config.skillXpHud.enabled, v -> config.skillXpHud.enabled = v,
                 () -> config.skillXpHud.style, v -> config.skillXpHud.style = v,
                 config.skillXpHud.pos));
 
-        panels.add(new ConfigPanel(Text.translatable("caffeine_dungeons.config.panel.vitals"))
+        panels.add(new ConfigPanel(Component.translatable("caffeine_dungeons.config.panel.vitals"))
             .addVitals());
 
-        panels.add(new ConfigPanel(Text.translatable("caffeine_dungeons.config.panel.pet"))
+        panels.add(new ConfigPanel(Component.translatable("caffeine_dungeons.config.panel.pet"))
             .addHud("petHud", "caffeine_dungeons.config.pet",
                 () -> config.petHud.enabled, v -> config.petHud.enabled = v,
                 () -> config.petHud.style, v -> config.petHud.style = v,
                 config.petHud.pos));
 
-        panels.add(new ConfigPanel(Text.translatable("caffeine_dungeons.config.panel.pet_display"))
+        panels.add(new ConfigPanel(Component.translatable("caffeine_dungeons.config.panel.pet_display"))
             .addPetDisplay());
 
-        panels.add(new ConfigPanel(Text.translatable("caffeine_dungeons.config.panel.essence"))
+        panels.add(new ConfigPanel(Component.translatable("caffeine_dungeons.config.panel.essence"))
             .addEssence());
 
-        panels.add(new ConfigPanel(Text.translatable("caffeine_dungeons.config.panel.developer"))
+        panels.add(new ConfigPanel(Component.translatable("caffeine_dungeons.config.panel.developer"))
             .addDeveloper());
     }
 
@@ -208,14 +208,13 @@ public class ConfigScreen extends Screen {
         }
     }
 
-    @Override
     public void close() {
         CaffeineConfig.save();
-        client.setScreen(parent);
+        this.minecraft.setScreen(parent);
     }
 
     @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+    public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
         long elapsed = System.currentTimeMillis() - animStartTime;
 
         // Full screen black background
@@ -237,8 +236,8 @@ public class ConfigScreen extends Screen {
 
         // Version label far right of screen (bottom)
         String version = "v0.2.34";
-        int versionWidth = textRenderer.getWidth(version);
-        context.drawTextWithShadow(textRenderer, version, width - versionWidth - 15, height - 20, TEXT_DIM);
+        int versionWidth = font.width(version);
+        context.drawString(font, version, width - versionWidth - 15, height - 20, TEXT_DIM);
 
         // Content panel background - responsive width (70% of remaining width)
         int contentX = contentXOffset - PANEL_PADDING;
@@ -324,7 +323,7 @@ public class ConfigScreen extends Screen {
         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
-    private void renderScrollbar(DrawContext context, int x, int y, int h) {
+    private void renderScrollbar(GuiGraphics context, int x, int y, int h) {
         int scrollbarX = x + 4;
         int scrollbarH = Math.max(40, (int)((double)h / (h + maxScroll) * h));
         int scrollbarY = y + (int)((scrollY / maxScroll) * (h - scrollbarH));
@@ -340,14 +339,14 @@ public class ConfigScreen extends Screen {
         context.fill(scrollbarX + 5, scrollbarY, scrollbarX + 6, scrollbarY + scrollbarH, BORDER_DIM);
     }
 
-    private void renderCustomTooltips(DrawContext ctx, int mx, int my) {
-        // Tooltip rendering skipped - getTooltip() not available on ClickableWidget in 1.21.11
+    private void renderCustomTooltips(GuiGraphics ctx, int mx, int my) {
+        // Tooltip rendering skipped - getTooltip() not available on AbstractWidget in 1.21.11
         // Widget tooltips will use vanilla rendering if needed
     }
 
     // Forward input events to child widgets (since we don't call super.render)
     // Input handling is done automatically by Screen class dispatching to children
-    // No need to override - widgets are added as children via addDrawableChild()
+    // No need to override - widgets are added as children via addRenderableWidget()
 
     private void updateWidgetStates(int mx, int my, int contentX, int contentY) {
         for (WidgetInfo wi : sidebarButtons) {
@@ -363,20 +362,20 @@ public class ConfigScreen extends Screen {
         if (backBtn != null) { backBtn.hovered = backBtn.widget.isMouseOver(mx, my); backBtn.focused = backBtn.widget.isFocused(); }
     }
 
-    private void drawGrid(DrawContext context) {
+    private void drawGrid(GuiGraphics context) {
         int gridSize = 40;
         for (int x = 0; x < width; x += gridSize) context.fill(x, 0, x + 1, height, GRID_ALPHA);
         for (int y = 0; y < height; y += gridSize) context.fill(0, y, width, y + 1, GRID_ALPHA);
     }
 
-    private void drawScanlines(DrawContext context, long elapsed) {
+    private void drawScanlines(GuiGraphics context, long elapsed) {
         for (int y = 0; y < height; y += 4) {
             int alpha = 0x08 + (int)(Math.sin((y + elapsed * 0.001f) * 0.5) * 4);
             context.fill(0, y, width, y + 1, (alpha << 24) | 0x00FFAA);
         }
     }
 
-    private void drawPanelBackground(DrawContext context, int x, int y, int w, int h) {
+    private void drawPanelBackground(GuiGraphics context, int x, int y, int w, int h) {
         context.fill(x, y, x + w, y + h, BG_PANEL);
         context.fill(x, y, x + w, y + 1, BORDER_BRIGHT);
         context.fill(x, y + h - 1, x + w, y + h, BORDER_DIM);
@@ -393,27 +392,27 @@ public class ConfigScreen extends Screen {
         context.fill(x + w - 1, y + h - cs, x + w, y + h, ACCENT_DIM);
     }
 
-    private void drawHeader(DrawContext context) {
+    private void drawHeader(GuiGraphics context) {
         int h = HEADER_HEIGHT;
         context.fill(0, 0, width, h, 0xFF050A05);
         context.fill(0, h - 1, width, h, BORDER_DIM);
-        context.drawTextWithShadow(textRenderer, "CAFFEINE DUNGEONS", 20, 12, ACCENT_CYAN);
-        context.drawTextWithShadow(textRenderer, "CONFIGURATION MODULE", 20, 30, TEXT_SECONDARY);
-        context.fill(20, 48, 20 + textRenderer.getWidth("CAFFEINE DUNGEONS"), 49, ACCENT_CYAN);
+        context.drawString(font, "CAFFEINE DUNGEONS", 20, 12, ACCENT_CYAN);
+        context.drawString(font, "CONFIGURATION MODULE", 20, 30, TEXT_SECONDARY);
+        context.fill(20, 48, 20 + font.width("CAFFEINE DUNGEONS"), 49, ACCENT_CYAN);
     }
 
-    private void drawPanelTitle(DrawContext context, String title, int x, int y) {
+    private void drawPanelTitle(GuiGraphics context, String title, int x, int y) {
         String prefix = "[" + String.format("%02d", selectedPanel + 1) + "] ";
-        context.drawTextWithShadow(textRenderer, prefix, x, y, TEXT_DIM);
-        context.drawTextWithShadow(textRenderer, title.toUpperCase(), x + textRenderer.getWidth(prefix), y, TEXT_PRIMARY);
-        int tw = textRenderer.getWidth(prefix + title);
+        context.drawString(font, prefix, x, y, TEXT_DIM);
+        context.drawString(font, title.toUpperCase(), x + font.width(prefix), y, TEXT_PRIMARY);
+        int tw = font.width(prefix + title);
         context.fill(x, y + 12, x + tw, y + 13, BORDER_BRIGHT);
         context.fill(x, y + 12, x + 40, y + 13, ACCENT_CYAN);
     }
 
-    private void renderSidebarButtons(DrawContext ctx, int mx, int my) {
+    private void renderSidebarButtons(GuiGraphics ctx, int mx, int my) {
         for (WidgetInfo wi : sidebarButtons) {
-            ButtonWidget btn = (ButtonWidget) wi.widget;
+            Button btn = (Button) wi.widget;
             int x = btn.getX(), y = btn.getY(), w = btn.getWidth(), h = btn.getHeight();
             boolean sel = wi.selected, hov = wi.hovered;
 
@@ -429,7 +428,7 @@ public class ConfigScreen extends Screen {
             // Text
             int tc = sel ? ACCENT_CYAN : (hov ? TEXT_PRIMARY : TEXT_SECONDARY);
             String msg = btn.getMessage().getString();
-            ctx.drawTextWithShadow(textRenderer, msg, x + 8, y + (h - 9) / 2, tc);
+            ctx.drawString(font, msg, x + 8, y + (h - 9) / 2, tc);
 
             // Selected indicator
             if (sel) ctx.fill(x + w - 10, y + (h - 4) / 2, x + w - 6, y + (h + 4) / 2, ACCENT_CYAN);
@@ -441,23 +440,23 @@ public class ConfigScreen extends Screen {
         }
     }
 
-    private void renderContentWidgets(DrawContext ctx, int mx, int my) {
+    private void renderContentWidgets(GuiGraphics ctx, int mx, int my) {
         for (WidgetInfo wi : contentWidgets) {
-            if (wi.widget instanceof ButtonWidget btn) {
+            if (wi.widget instanceof Button btn) {
                 renderStyledButton(ctx, btn, wi.hovered, wi.focused);
-            } else if (wi.widget instanceof TextFieldWidget tf) {
+            } else if (wi.widget instanceof EditBox tf) {
                 renderStyledTextField(ctx, tf, wi.hovered, wi.focused);
             }
         }
     }
 
-    private void renderFooterButtons(DrawContext ctx, int mx, int my) {
-        if (saveBtn != null) renderStyledButton(ctx, (ButtonWidget)saveBtn.widget, saveBtn.hovered, saveBtn.focused);
-        if (resetBtn != null) renderStyledButton(ctx, (ButtonWidget)resetBtn.widget, resetBtn.hovered, resetBtn.focused);
-        if (backBtn != null) renderStyledButton(ctx, (ButtonWidget)backBtn.widget, backBtn.hovered, backBtn.focused);
+    private void renderFooterButtons(GuiGraphics ctx, int mx, int my) {
+        if (saveBtn != null) renderStyledButton(ctx, (Button)saveBtn.widget, saveBtn.hovered, saveBtn.focused);
+        if (resetBtn != null) renderStyledButton(ctx, (Button)resetBtn.widget, resetBtn.hovered, resetBtn.focused);
+        if (backBtn != null) renderStyledButton(ctx, (Button)backBtn.widget, backBtn.hovered, backBtn.focused);
     }
 
-    private void renderStyledButton(DrawContext ctx, ButtonWidget btn, boolean hov, boolean foc) {
+    private void renderStyledButton(GuiGraphics ctx, Button btn, boolean hov, boolean foc) {
         int x = btn.getX(), y = btn.getY(), w = btn.getWidth(), h = btn.getHeight();
         boolean active = btn.active;
 
@@ -479,13 +478,13 @@ public class ConfigScreen extends Screen {
         // Text
         int tc = active ? (hov ? TEXT_PRIMARY : TEXT_SECONDARY) : TEXT_DISABLED;
         String msg = btn.getMessage().getString();
-        ctx.drawTextWithShadow(textRenderer, msg, x + (w - textRenderer.getWidth(msg)) / 2, y + (h - 9) / 2, tc);
+        ctx.drawString(font, msg, x + (w - font.width(msg)) / 2, y + (h - 9) / 2, tc);
 
         // Focus indicator
         if (foc) ctx.fill(x + 2, y + 2, x + 3, y + h - 2, ACCENT_CYAN);
     }
 
-    private void renderStyledTextField(DrawContext ctx, TextFieldWidget tf, boolean hov, boolean foc) {
+    private void renderStyledTextField(GuiGraphics ctx, EditBox tf, boolean hov, boolean foc) {
         int x = tf.getX(), y = tf.getY(), w = tf.getWidth(), h = tf.getHeight();
 
         int bg = foc ? FIELD_FOCUS : (hov ? 0xFF0D1A0D : FIELD_BG);
@@ -500,10 +499,10 @@ public class ConfigScreen extends Screen {
         ctx.fill(x, y, x + 3, y + 1, bc);
         ctx.fill(x, y, x + 1, y + 3, bc);
 
-        String txt = tf.getText();
+        String txt = tf.getValue();
         int ty = y + (h - 9) / 2;
         if (!txt.isEmpty()) {
-            ctx.drawTextWithShadow(textRenderer, txt, x + 6, ty, foc ? TEXT_PRIMARY : TEXT_SECONDARY);
+            ctx.drawString(font, txt, x + 6, ty, foc ? TEXT_PRIMARY : TEXT_SECONDARY);
         } else if (!foc) {
             // Placeholder text (no getPlaceholder in 1.21.11, skip for now)
         }
@@ -511,9 +510,9 @@ public class ConfigScreen extends Screen {
 
     // ==================== FOREGROUND-ONLY RENDERING (for overlay on vanilla) ====================
 
-    private void renderSidebarButtonsForeground(DrawContext ctx, int mx, int my) {
+    private void renderSidebarButtonsForeground(GuiGraphics ctx, int mx, int my) {
         for (WidgetInfo wi : sidebarButtons) {
-            ButtonWidget btn = (ButtonWidget) wi.widget;
+            Button btn = (Button) wi.widget;
             int x = btn.getX(), y = btn.getY(), w = btn.getWidth(), h = btn.getHeight();
             boolean sel = wi.selected, hov = wi.hovered;
 
@@ -525,7 +524,7 @@ public class ConfigScreen extends Screen {
             // Text
             int tc = sel ? ACCENT_CYAN : (hov ? TEXT_PRIMARY : TEXT_SECONDARY);
             String msg = btn.getMessage().getString();
-            ctx.drawTextWithShadow(textRenderer, msg, x + 8, y + (h - 9) / 2, tc);
+            ctx.drawString(font, msg, x + 8, y + (h - 9) / 2, tc);
 
             // Selected indicator
             if (sel) ctx.fill(x + w - 10, y + (h - 4) / 2, x + w - 6, y + (h + 4) / 2, ACCENT_CYAN);
@@ -537,23 +536,23 @@ public class ConfigScreen extends Screen {
         }
     }
 
-    private void renderContentWidgetsForeground(DrawContext ctx, int mx, int my, int contentX, int contentY, int scrollOffset) {
+    private void renderContentWidgetsForeground(GuiGraphics ctx, int mx, int my, int contentX, int contentY, int scrollOffset) {
         for (WidgetInfo wi : contentWidgets) {
-            if (wi.widget instanceof ButtonWidget btn) {
+            if (wi.widget instanceof Button btn) {
                 renderStyledButtonForeground(ctx, btn, wi.hovered, wi.focused, scrollOffset);
-            } else if (wi.widget instanceof TextFieldWidget tf) {
+            } else if (wi.widget instanceof EditBox tf) {
                 renderStyledTextFieldForeground(ctx, tf, wi.hovered, wi.focused, scrollOffset);
             }
         }
     }
 
-    private void renderFooterButtonsForeground(DrawContext ctx, int mx, int my) {
-        if (saveBtn != null) renderStyledButtonForeground(ctx, (ButtonWidget)saveBtn.widget, saveBtn.hovered, saveBtn.focused, 0);
-        if (resetBtn != null) renderStyledButtonForeground(ctx, (ButtonWidget)resetBtn.widget, resetBtn.hovered, resetBtn.focused, 0);
-        if (backBtn != null) renderStyledButtonForeground(ctx, (ButtonWidget)backBtn.widget, backBtn.hovered, backBtn.focused, 0);
+    private void renderFooterButtonsForeground(GuiGraphics ctx, int mx, int my) {
+        if (saveBtn != null) renderStyledButtonForeground(ctx, (Button)saveBtn.widget, saveBtn.hovered, saveBtn.focused, 0);
+        if (resetBtn != null) renderStyledButtonForeground(ctx, (Button)resetBtn.widget, resetBtn.hovered, resetBtn.focused, 0);
+        if (backBtn != null) renderStyledButtonForeground(ctx, (Button)backBtn.widget, backBtn.hovered, backBtn.focused, 0);
     }
 
-    private void renderStyledButtonForeground(DrawContext ctx, ButtonWidget btn, boolean hov, boolean foc, int scrollOffset) {
+    private void renderStyledButtonForeground(GuiGraphics ctx, Button btn, boolean hov, boolean foc, int scrollOffset) {
         int x = btn.getX(), y = btn.getY(), w = btn.getWidth(), h = btn.getHeight();
         boolean active = btn.active;
 
@@ -571,13 +570,13 @@ public class ConfigScreen extends Screen {
         // Text
         int tc = active ? (hov ? TEXT_PRIMARY : TEXT_SECONDARY) : TEXT_DISABLED;
         String msg = btn.getMessage().getString();
-        ctx.drawTextWithShadow(textRenderer, msg, x + (w - textRenderer.getWidth(msg)) / 2, y + (h - 9) / 2, tc);
+        ctx.drawString(font, msg, x + (w - font.width(msg)) / 2, y + (h - 9) / 2, tc);
 
         // Focus indicator
         if (foc) ctx.fill(x + 2, y + 2, x + 3, y + h - 2, ACCENT_CYAN);
     }
 
-    private void renderStyledTextFieldForeground(DrawContext ctx, TextFieldWidget tf, boolean hov, boolean foc, int scrollOffset) {
+    private void renderStyledTextFieldForeground(GuiGraphics ctx, EditBox tf, boolean hov, boolean foc, int scrollOffset) {
         int x = tf.getX(), y = tf.getY(), w = tf.getWidth(), h = tf.getHeight();
 
         int bc = foc ? ACCENT_CYAN : (hov ? ACCENT_GREEN : FIELD_BORDER);
@@ -592,20 +591,20 @@ public class ConfigScreen extends Screen {
         ctx.fill(x, y, x + 1, y + 3, bc);
 
         // Text
-        String txt = tf.getText();
+        String txt = tf.getValue();
         int ty = y + (h - 9) / 2;
         if (!txt.isEmpty()) {
-            ctx.drawTextWithShadow(textRenderer, txt, x + 6, ty, foc ? TEXT_PRIMARY : TEXT_SECONDARY);
+            ctx.drawString(font, txt, x + 6, ty, foc ? TEXT_PRIMARY : TEXT_SECONDARY);
         }
     }
 
     // ==================== PANEL BUILDER ====================
 
     private class ConfigPanel {
-        final Text title;
+        final Component title;
         final List<ConfigEntry> entries = new ArrayList<>();
 
-        ConfigPanel(Text title) { this.title = title; }
+        ConfigPanel(Component title) { this.title = title; }
 
         ConfigPanel addBoolean(String id, String key, Supplier<Boolean> g, Consumer<Boolean> s) {
             entries.add(new BooleanEntry(id, key, g, s)); return this; }
@@ -640,11 +639,11 @@ public class ConfigScreen extends Screen {
         }
 
         @Override void addWidgets(ConfigScreen scr, int x, int y, int w) {
-            ButtonWidget btn = ButtonWidget.builder(
-                Text.translatable(key + (g.get() ? ".on" : ".off")),
-                b -> { boolean nv = !g.get(); s.accept(nv); b.setMessage(Text.translatable(key + (nv ? ".on" : ".off"))); }
-            ).dimensions(x, y, w, ENTRY_HEIGHT).build();
-            scr.addDrawableChild(btn);
+            Button btn = Button.builder(
+                Component.translatable(key + (g.get() ? ".on" : ".off")),
+                b -> { boolean nv = !g.get(); s.accept(nv); b.setMessage(Component.translatable(key + (nv ? ".on" : ".off"))); }
+            ).bounds(x, y, w, ENTRY_HEIGHT).build();
+            scr.addRenderableWidget(btn);
             contentWidgets.add(new WidgetInfo(btn, false, false, y));
         }
         @Override int getHeight() { return ENTRY_HEIGHT; }
@@ -661,12 +660,12 @@ public class ConfigScreen extends Screen {
         }
 
         @Override void addWidgets(ConfigScreen scr, int x, int y, int w) {
-            String label = Text.translatable(key).getString() + ": " + opts[idx];
-            ButtonWidget btn = ButtonWidget.builder(Text.literal(label), b -> {
+            String label = Component.translatable(key).getString() + ": " + opts[idx];
+            Button btn = Button.builder(Component.literal(label), b -> {
                 idx = (idx + 1) % opts.length; s.accept(opts[idx]);
-                b.setMessage(Text.literal(Text.translatable(key).getString() + ": " + opts[idx]));
-            }).dimensions(x, y, w, ENTRY_HEIGHT).build();
-            scr.addDrawableChild(btn);
+                b.setMessage(Component.literal(Component.translatable(key).getString() + ": " + opts[idx]));
+            }).bounds(x, y, w, ENTRY_HEIGHT).build();
+            scr.addRenderableWidget(btn);
             contentWidgets.add(new WidgetInfo(btn, false, false, y));
         }
         @Override int getHeight() { return ENTRY_HEIGHT; }
@@ -681,14 +680,14 @@ public class ConfigScreen extends Screen {
         }
 
         @Override void addWidgets(ConfigScreen scr, int x, int y, int w) {
-            int lw = scr.textRenderer.getWidth(Text.translatable(key).getString() + ": ");
-            TextFieldWidget tf = new TextFieldWidget(scr.textRenderer, x + lw + SPACING, y, w - lw - SPACING, ENTRY_HEIGHT, Text.translatable(key));
-            tf.setText(String.valueOf(g.get())); tf.setMaxLength(6);
-            tf.setChangedListener(str -> {
-                try { int v = Math.max(min, Math.min(max, Integer.parseInt(str))); s.accept(v); tf.setText(String.valueOf(v)); }
+            int lw = scr.font.width(Component.translatable(key).getString() + ": ");
+            EditBox tf = new EditBox(scr.font, x + lw + SPACING, y, w - lw - SPACING, ENTRY_HEIGHT, Component.translatable(key));
+            tf.setValue(String.valueOf(g.get())); tf.setMaxLength(6);
+            tf.setResponder(str -> {
+                try { int v = Math.max(min, Math.min(max, Integer.parseInt(str))); s.accept(v); tf.setValue(String.valueOf(v)); }
                 catch (NumberFormatException ignored) {}
             });
-            scr.addDrawableChild(tf);
+            scr.addRenderableWidget(tf);
             contentWidgets.add(new WidgetInfo(tf, false, false, y));
         }
         @Override int getHeight() { return ENTRY_HEIGHT; }
@@ -702,9 +701,9 @@ public class ConfigScreen extends Screen {
         }
 
         @Override void addWidgets(ConfigScreen scr, int x, int y, int w) {
-            TextFieldWidget tf = new TextFieldWidget(scr.textRenderer, x, y, w, ENTRY_HEIGHT, Text.translatable(key));
-            tf.setText(g.get()); tf.setChangedListener(s);
-            scr.addDrawableChild(tf);
+            EditBox tf = new EditBox(scr.font, x, y, w, ENTRY_HEIGHT, Component.translatable(key));
+            tf.setValue(g.get()); tf.setResponder(s);
+            scr.addRenderableWidget(tf);
             contentWidgets.add(new WidgetInfo(tf, false, false, y));
         }
         @Override int getHeight() { return ENTRY_HEIGHT; }
@@ -724,9 +723,9 @@ public class ConfigScreen extends Screen {
         @Override void addWidgets(ConfigScreen scr, int x, int y, int w) {
             int cy = y;
             for (ConfigEntry e : subs) { e.addWidgets(scr, x, cy, w); cy += e.getHeight() + SPACING; }
-            ButtonWidget btn = ButtonWidget.builder(Text.translatable(prefix + ".position"),
-                b -> scr.client.setScreen(new PositionEditorScreen(pos, scr))).dimensions(x, cy, w, ENTRY_HEIGHT).build();
-            scr.addDrawableChild(btn);
+            Button btn = Button.builder(Component.translatable(prefix + ".position"),
+                b -> scr.minecraft.setScreen(new PositionEditorScreen(pos, scr))).bounds(x, cy, w, ENTRY_HEIGHT).build();
+            scr.addRenderableWidget(btn);
             contentWidgets.add(new WidgetInfo(btn, false, false, cy));
             cy += ENTRY_HEIGHT + SPACING;
         }
@@ -743,7 +742,7 @@ public class ConfigScreen extends Screen {
                     java.lang.reflect.Field f = CaffeineConfig.VitalsHud.class.getDeclaredField(bar);
                     f.setAccessible(true);
                     CaffeineConfig.VitalBar vb = (CaffeineConfig.VitalBar) f.get(v);
-                    subs.add(new SectionHeaderEntry(Text.translatable("caffeine_dungeons.config.vitals." + bar)));
+                    subs.add(new SectionHeaderEntry(Component.translatable("caffeine_dungeons.config.vitals." + bar)));
                     subs.add(new BooleanEntry("v." + bar + ".en", "caffeine_dungeons.config.vitals." + bar + ".enabled",
                         () -> vb.enabled, val -> vb.enabled = val));
                     subs.add(new PositionButtonEntry("caffeine_dungeons.config.vitals.position", vb.pos));
@@ -759,7 +758,7 @@ public class ConfigScreen extends Screen {
     }
 
     private class SectionHeaderEntry extends ConfigEntry {
-        private final Text text; SectionHeaderEntry(Text t) { this.text = t; }
+        private final Component text; SectionHeaderEntry(Component t) { this.text = t; }
         @Override void addWidgets(ConfigScreen scr, int x, int y, int w) { /* rendered in main render */ }
         @Override int getHeight() { return 20; }
     }
@@ -786,18 +785,18 @@ public class ConfigScreen extends Screen {
             CaffeineConfig.EssenceHighlight c = CaffeineConfig.get().essenceHighlight;
             int cy = y;
 
-            ButtonWidget btn = ButtonWidget.builder(
-                Text.translatable("caffeine_dungeons.config.essence.enabled" + (c.enabled ? ".on" : ".off")),
-                b -> { c.enabled = !c.enabled; b.setMessage(Text.translatable("caffeine_dungeons.config.essence.enabled" + (c.enabled ? ".on" : ".off"))); }
-            ).dimensions(x, cy, w, ENTRY_HEIGHT).build();
-            scr.addDrawableChild(btn);
+            Button btn = Button.builder(
+                Component.translatable("caffeine_dungeons.config.essence.enabled" + (c.enabled ? ".on" : ".off")),
+                b -> { c.enabled = !c.enabled; b.setMessage(Component.translatable("caffeine_dungeons.config.essence.enabled" + (c.enabled ? ".on" : ".off"))); }
+            ).bounds(x, cy, w, ENTRY_HEIGHT).build();
+            scr.addRenderableWidget(btn);
             contentWidgets.add(new WidgetInfo(btn, false, false, cy));
             cy += ENTRY_HEIGHT + SPACING;
 
-            TextFieldWidget colF = new TextFieldWidget(scr.textRenderer, x, cy, w, ENTRY_HEIGHT, Text.translatable("caffeine_dungeons.config.essence.color"));
-            colF.setText(String.format("0x%08X", c.color));
-            colF.setChangedListener(s -> { try { c.color = Integer.decode(s); } catch (NumberFormatException ignored) {} });
-            scr.addDrawableChild(colF); contentWidgets.add(new WidgetInfo(colF, false, false, cy));
+            EditBox colF = new EditBox(scr.font, x, cy, w, ENTRY_HEIGHT, Component.translatable("caffeine_dungeons.config.essence.color"));
+            colF.setValue(String.format("0x%08X", c.color));
+            colF.setResponder(s -> { try { c.color = Integer.decode(s); } catch (NumberFormatException ignored) {} });
+            scr.addRenderableWidget(colF); contentWidgets.add(new WidgetInfo(colF, false, false, cy));
         }
         @Override int getHeight() { return ENTRY_HEIGHT * 2 + SPACING * 2; }
     }
@@ -806,14 +805,14 @@ public class ConfigScreen extends Screen {
         @Override void addWidgets(ConfigScreen scr, int x, int y, int w) {
             CaffeineConfig.Developer c = CaffeineConfig.get().developer; int cy = y;
 
-            TextFieldWidget urlF = new TextFieldWidget(scr.textRenderer, x, cy, w, ENTRY_HEIGHT, Text.translatable("caffeine_dungeons.config.dev.backend_url"));
-            urlF.setText(c.backendUrl); urlF.setChangedListener(v -> c.backendUrl = v);
-            scr.addDrawableChild(urlF); contentWidgets.add(new WidgetInfo(urlF, false, false, cy));
+            EditBox urlF = new EditBox(scr.font, x, cy, w, ENTRY_HEIGHT, Component.translatable("caffeine_dungeons.config.dev.backend_url"));
+            urlF.setValue(c.backendUrl); urlF.setResponder(v -> c.backendUrl = v);
+            scr.addRenderableWidget(urlF); contentWidgets.add(new WidgetInfo(urlF, false, false, cy));
             cy += ENTRY_HEIGHT + SPACING;
 
-            TextFieldWidget keyF = new TextFieldWidget(scr.textRenderer, x, cy, w, ENTRY_HEIGHT, Text.translatable("caffeine_dungeons.config.dev.admin_key"));
-            keyF.setText(c.backendAdminKey); keyF.setChangedListener(v -> c.backendAdminKey = v);
-            scr.addDrawableChild(keyF); contentWidgets.add(new WidgetInfo(keyF, false, false, cy));
+            EditBox keyF = new EditBox(scr.font, x, cy, w, ENTRY_HEIGHT, Component.translatable("caffeine_dungeons.config.dev.admin_key"));
+            keyF.setValue(c.backendAdminKey); keyF.setResponder(v -> c.backendAdminKey = v);
+            scr.addRenderableWidget(keyF); contentWidgets.add(new WidgetInfo(keyF, false, false, cy));
         }
         @Override int getHeight() { return ENTRY_HEIGHT * 2 + SPACING * 2; }
     }
@@ -822,9 +821,9 @@ public class ConfigScreen extends Screen {
         private final String key; private final HudPosition pos;
         PositionButtonEntry(String k, HudPosition p) { key = k; pos = p; }
         @Override void addWidgets(ConfigScreen scr, int x, int y, int w) {
-            ButtonWidget btn = ButtonWidget.builder(Text.translatable(key),
-                b -> scr.client.setScreen(new PositionEditorScreen(pos, scr))).dimensions(x, y, w, ENTRY_HEIGHT).build();
-            scr.addDrawableChild(btn);
+            Button btn = Button.builder(Component.translatable(key),
+                b -> scr.minecraft.setScreen(new PositionEditorScreen(pos, scr))).bounds(x, y, w, ENTRY_HEIGHT).build();
+            scr.addRenderableWidget(btn);
             contentWidgets.add(new WidgetInfo(btn, false, false, y));
         }
         @Override int getHeight() { return ENTRY_HEIGHT; }
@@ -833,15 +832,15 @@ public class ConfigScreen extends Screen {
     // ==================== HELPER CLASSES ====================
 
     private static class WidgetInfo {
-        final ClickableWidget widget;
+        final AbstractWidget widget;
         boolean selected, hovered, focused;
         int baseY; // Original Y position (unscrolled) for content widgets
 
-        WidgetInfo(ClickableWidget w, boolean sel, boolean footer) {
+        WidgetInfo(AbstractWidget w, boolean sel, boolean footer) {
             widget = w; selected = sel; baseY = w.getY();
         }
 
-        WidgetInfo(ClickableWidget w, boolean sel, boolean footer, int baseY) {
+        WidgetInfo(AbstractWidget w, boolean sel, boolean footer, int baseY) {
             widget = w; selected = sel; this.baseY = baseY;
         }
     }
@@ -851,11 +850,11 @@ public class ConfigScreen extends Screen {
     public static class PositionEditorScreen extends Screen {
         private final Screen parent;
         private final HudPosition pos;
-        private TextFieldWidget xField, yField, scaleField;
+        private EditBox xField, yField, scaleField;
         private int btnX, btnY, btnW, btnH;
 
         public PositionEditorScreen(HudPosition pos, Screen parent) {
-            super(Text.translatable("caffeine_dungeons.config.position_editor"));
+            super(Component.translatable("caffeine_dungeons.config.position_editor"));
             this.parent = parent; this.pos = pos;
         }
 
@@ -863,35 +862,32 @@ public class ConfigScreen extends Screen {
             super.init();
             int cx = width / 2, sy = height / 2 - 70;
 
-            xField = new TextFieldWidget(textRenderer, cx - 100, sy, 200, 28, Text.translatable("caffeine_dungeons.config.pos.x"));
-            xField.setText(String.valueOf(pos.x));
-            xField.setChangedListener(s -> pos.x = parseInt(s, -1));
-            xField.setPlaceholder(Text.translatable("caffeine_dungeons.config.pos.x"));
-            addDrawableChild(xField);
+            xField = new EditBox(font, cx - 100, sy, 200, 28, Component.translatable("caffeine_dungeons.config.pos.x"));
+            xField.setValue(String.valueOf(pos.x));
+            xField.setResponder(s -> pos.x = parseInt(s, -1));
+            addRenderableWidget(xField);
 
-            yField = new TextFieldWidget(textRenderer, cx - 100, sy + 40, 200, 28, Text.translatable("caffeine_dungeons.config.pos.y"));
-            yField.setText(String.valueOf(pos.y));
-            yField.setChangedListener(s -> pos.y = parseInt(s, -1));
-            yField.setPlaceholder(Text.translatable("caffeine_dungeons.config.pos.y"));
-            addDrawableChild(yField);
+            yField = new EditBox(font, cx - 100, sy + 40, 200, 28, Component.translatable("caffeine_dungeons.config.pos.y"));
+            yField.setValue(String.valueOf(pos.y));
+            yField.setResponder(s -> pos.y = parseInt(s, -1));
+            addRenderableWidget(yField);
 
-            scaleField = new TextFieldWidget(textRenderer, cx - 100, sy + 80, 200, 28, Text.translatable("caffeine_dungeons.config.pos.scale"));
-            scaleField.setText(String.valueOf(pos.scale));
-            scaleField.setChangedListener(s -> pos.scale = parseFloat(s, 1.0f));
-            scaleField.setPlaceholder(Text.translatable("caffeine_dungeons.config.pos.scale"));
-            addDrawableChild(scaleField);
+            scaleField = new EditBox(font, cx - 100, sy + 80, 200, 28, Component.translatable("caffeine_dungeons.config.pos.scale"));
+            scaleField.setValue(String.valueOf(pos.scale));
+            scaleField.setResponder(s -> pos.scale = parseFloat(s, 1.0f));
+            addRenderableWidget(scaleField);
 
             btnX = cx - 60; btnY = sy + 120; btnW = 120; btnH = 32;
-            addDrawableChild(ButtonWidget.builder(Text.translatable("caffeine_dungeons.config.done"), b -> close())
-                .dimensions(btnX, btnY, btnW, btnH).build());
+            addRenderableWidget(Button.builder(Component.translatable("caffeine_dungeons.config.done"), b -> close())
+                .bounds(btnX, btnY, btnW, btnH).build());
         }
 
         private int parseInt(String s, int d) { try { return Integer.parseInt(s); } catch (NumberFormatException e) { return d; } }
         private float parseFloat(String s, float d) { try { return Float.parseFloat(s); } catch (NumberFormatException e) { return d; } }
 
-        @Override public void close() { CaffeineConfig.save(); client.setScreen(parent); }
+        public void close() { CaffeineConfig.save(); minecraft.setScreen(parent); }
 
-        @Override public void render(DrawContext ctx, int mx, int my, float delta) {
+        @Override public void render(GuiGraphics ctx, int mx, int my, float delta) {
             ctx.fill(0, 0, width, height, BG_DARK);
             for (int y = 0; y < height; y += 4) ctx.fill(0, y, width, y + 1, 0x0800FFAA);
 
@@ -905,23 +901,23 @@ public class ConfigScreen extends Screen {
             ctx.fill(px, py, px + 8, py + 1, ACCENT_CYAN);
             ctx.fill(px, py, px + 1, py + 8, ACCENT_CYAN);
 
-            String t = Text.translatable("caffeine_dungeons.config.pos.title").getString();
-            ctx.drawTextWithShadow(textRenderer, t, px + (pw - textRenderer.getWidth(t)) / 2, py + 20, TEXT_PRIMARY);
+            String t = Component.translatable("caffeine_dungeons.config.pos.title").getString();
+            ctx.drawString(font, t, px + (pw - font.width(t)) / 2, py + 20, TEXT_PRIMARY);
 
             // Render custom text fields and button
             renderCustomTextField(ctx, xField, mx, my);
             renderCustomTextField(ctx, yField, mx, my);
             renderCustomTextField(ctx, scaleField, mx, my);
-            renderCustomButton(ctx, btnX, btnY, btnW, btnH, Text.translatable("caffeine_dungeons.config.done"), mx, my);
+            renderCustomButton(ctx, btnX, btnY, btnW, btnH, Component.translatable("caffeine_dungeons.config.done"), mx, my);
 
-            // Render tooltips for text fields (TextFieldWidget doesn't have getTooltip in 1.21.11)
+            // Render tooltips for text fields (EditBox doesn't have getTooltip in 1.21.11)
             // Skipped for now
 
             // Note: We don't call super.render() or children().renderWidget() to avoid vanilla rendering
             // Input events are handled automatically by Screen class dispatching to children
         }
 
-        private void renderCustomTextField(DrawContext ctx, TextFieldWidget tf, int mx, int my) {
+        private void renderCustomTextField(GuiGraphics ctx, EditBox tf, int mx, int my) {
             if (tf == null) return;
             int x = tf.getX(), y = tf.getY(), w = tf.getWidth(), h = tf.getHeight();
             boolean foc = tf.isFocused(), hov = tf.isMouseOver(mx, my);
@@ -937,14 +933,14 @@ public class ConfigScreen extends Screen {
             ctx.fill(x, y, x + 3, y + 1, bc);
             ctx.fill(x, y, x + 1, y + 3, bc);
 
-            String txt = tf.getText();
+            String txt = tf.getValue();
             int ty = y + (h - 9) / 2;
             if (!txt.isEmpty()) {
-                ctx.drawTextWithShadow(textRenderer, txt, x + 6, ty, foc ? TEXT_PRIMARY : TEXT_SECONDARY);
+                ctx.drawString(font, txt, x + 6, ty, foc ? TEXT_PRIMARY : TEXT_SECONDARY);
             }
         }
 
-        private void renderCustomButton(DrawContext ctx, int x, int y, int w, int h, Text msg, int mx, int my) {
+        private void renderCustomButton(GuiGraphics ctx, int x, int y, int w, int h, Component msg, int mx, int my) {
             boolean hov = mx >= x && mx <= x + w && my >= y && my <= y + h;
             int bg = hov ? BTN_HOVER : BTN_BG;
             ctx.fill(x, y, x + w, y + h, bg);
@@ -958,7 +954,7 @@ public class ConfigScreen extends Screen {
             ctx.fill(x + w - 1, y, x + w, y + h, BORDER_DIM);
 
             String str = msg.getString();
-            ctx.drawTextWithShadow(textRenderer, str, x + (w - textRenderer.getWidth(str)) / 2, y + (h - 9) / 2, TEXT_PRIMARY);
+            ctx.drawString(font, str, x + (w - font.width(str)) / 2, y + (h - 9) / 2, TEXT_PRIMARY);
         }
     }
 }

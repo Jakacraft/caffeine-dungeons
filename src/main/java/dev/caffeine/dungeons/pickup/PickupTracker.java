@@ -1,11 +1,11 @@
 package dev.caffeine.dungeons.pickup;
 
 import dev.caffeine.dungeons.util.RarityUtil;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.item.ItemStack;
-import net.minecraft.registry.Registries;
-import net.minecraft.text.Text;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 
 import java.util.HashMap;
 import java.util.List;
@@ -53,7 +53,7 @@ public final class PickupTracker {
 
     private PickupTracker() {}
 
-    public void initializeBaseline(ClientPlayerEntity player) {
+    public void initializeBaseline(LocalPlayer player) {
         lastCounts = snapshot(player, null);
     }
 
@@ -66,7 +66,7 @@ public final class PickupTracker {
         return active;
     }
 
-    public void tick(ClientPlayerEntity player) {
+    public void tick(LocalPlayer player) {
         if (player == null) return;
 
         if (lastCounts == null) {
@@ -109,10 +109,10 @@ public final class PickupTracker {
     }
 
     private boolean passesTypeFilter(ItemStack stack) {
-        if (containsTag(stack.getName().getString())) return true;
-        var lore = stack.get(DataComponentTypes.LORE);
+        if (containsTag(stack.getFrame().getStringUUID())) return true;
+        var lore = stack.get(DataComponents.LORE);
         if (lore != null) {
-            for (Text line : lore.lines()) {
+            for (Component line : lore.lines()) {
                 if (containsTag(line.getString())) return true;
             }
         }
@@ -123,17 +123,17 @@ public final class PickupTracker {
         return s.contains(TAG_MATERIAL) || s.contains(TAG_SWORD) || s.contains(TAG_BOW);
     }
 
-    private Map<String, Integer> snapshot(ClientPlayerEntity player, Map<String, ItemStack> representativeOut) {
+    private Map<String, Integer> snapshot(LocalPlayer player, Map<String, ItemStack> representativeOut) {
         Map<String, Integer> counts = new HashMap<>();
 
         var inv = player.getInventory();
-        int size = inv.size();
+        int size = inv.getContainerSize();
         for (int i = 0; i < size; i++) {
-            ItemStack stack = inv.getStack(i);
+            ItemStack stack = inv.getItem(i);
             addToPool(counts, representativeOut, stack);
         }
 
-        ItemStack cursor = player.currentScreenHandler.getCursorStack();
+        ItemStack cursor = player.containerMenu.getCarried();
         addToPool(counts, representativeOut, cursor);
 
         return counts;
@@ -150,7 +150,7 @@ public final class PickupTracker {
 
     private String groupKey(ItemStack stack) {
         String id = Registries.ITEM.getId(stack.getItem()).toString();
-        String name = stack.getName().getString();
+        String name = stack.getHoverName().getString();
         return id + "|" + name;
     }
 }

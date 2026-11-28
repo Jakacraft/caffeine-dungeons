@@ -1,6 +1,6 @@
 package dev.caffeine.dungeons.hud;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -33,6 +33,6 @@ public class GuiEditManager {
 
     /** Opens the editor screen. */
     public static void open() {
-        MinecraftClient.getInstance().setScreen(new GuiPositionEditor());
+        Minecraft.getInstance().setScreen(new GuiPositionEditor());
     }
 }

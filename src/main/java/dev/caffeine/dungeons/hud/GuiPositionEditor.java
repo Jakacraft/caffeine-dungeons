@@ -1,10 +1,10 @@
 package dev.caffeine.dungeons.hud;
 
 import dev.caffeine.dungeons.config.CaffeineConfig;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
 public class GuiPositionEditor extends Screen {
@@ -22,13 +22,13 @@ public class GuiPositionEditor extends Screen {
     private boolean wasMouseDown = false;
 
     public GuiPositionEditor() {
-        super(Text.literal("HUD Editor"));
+        super(Component.literal("HUD Editor"));
     }
 
     @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+    public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
         boolean isMouseDown = GLFW.glfwGetMouseButton(
-                MinecraftClient.getInstance().getWindow().getHandle(),
+                Minecraft.getInstance().getWindow().handle(),
                 GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
 
         if (isMouseDown && !wasMouseDown) {
@@ -64,13 +64,14 @@ public class GuiPositionEditor extends Screen {
         context.fill(0, 0, this.width, this.height, 0x90000000);
 
         String hint = "§eDrag §fto move  •  §eScroll §fto scale  •  §eEsc §fto close";
-        context.drawCenteredTextWithShadow(this.textRenderer, hint, this.width / 2, 6, 0xFFFFFFFF);
+        int hintWidth = this.font.width(hint);
+        context.drawString(this.font, hint, this.width / 2 - hintWidth / 2, 6, 0xFFFFFFFF, true);
 
         for (GuiEditManager.HudEntry entry : GuiEditManager.getEntries()) {
             HudPosition pos = entry.position();
             if (pos.x == -1 || pos.y == -1) continue;
 
-            int w = Math.max(PADDING * 2 + this.textRenderer.getWidth(entry.label()),
+            int w = Math.max(PADDING * 2 + this.font.width(entry.label()),
                     (int)(entry.width()  * pos.scale));
             int h = Math.max(18, (int)(entry.height() * pos.scale));
 
@@ -89,8 +90,8 @@ public class GuiPositionEditor extends Screen {
             String label = grabbed
                     ? entry.label() + " §8(" + pos.x + ", " + pos.y + ")"
                     : entry.label() + " §8[" + String.format("%.1f", pos.scale) + "x]";
-            int lw = this.textRenderer.getWidth(label);
-            context.drawTextWithShadow(this.textRenderer, label,
+            int lw = this.font.width(label);
+            context.drawString(this.font, label,
                     pos.x + w / 2 - lw / 2,
                     pos.y + h / 2 - 4,
                     0xFFFFFFFF);
@@ -123,7 +124,6 @@ public class GuiPositionEditor extends Screen {
         super.removed();
     }
 
-    @Override
     public boolean shouldPause() { return false; }
 
     private static void saveConfig() {

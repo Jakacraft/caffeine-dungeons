@@ -22,7 +22,6 @@ import dev.caffeine.dungeons.pickup.PickupHudRenderer;
 import dev.caffeine.dungeons.pickup.PickupTracker;
 import dev.caffeine.dungeons.realtime.RealtimeClient;
 import dev.caffeine.dungeons.realtime.RemoteCustomSoundHandler;
-import dev.caffeine.dungeons.realtime.RemoteSoundHandler;
 import dev.caffeine.dungeons.screen.PartyChatListener;
 import dev.caffeine.dungeons.screen.PartyScreen;
 import dev.caffeine.dungeons.Backend.BackendService;
@@ -46,10 +45,9 @@ import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.core.BlockPos;
 import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -63,10 +61,10 @@ public class CaffeineDungeons implements ClientModInitializer {
     public static final String MOD_ID = "caffeine_dungeons";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
-    public static KeyBinding tooltipScreenshotKey;
-    private static KeyBinding partyScreenKey;
-    private static KeyBinding hudEditorKey;
-    private static KeyBinding testEssenceKey;
+    public static KeyMapping tooltipScreenshotKey;
+    private static KeyMapping partyScreenKey;
+    private static KeyMapping hudEditorKey;
+    private static KeyMapping testEssenceKey;
 
     @Override
     @SuppressWarnings({"deprecation"})
@@ -75,35 +73,34 @@ public class CaffeineDungeons implements ClientModInitializer {
         DnsResolver.configureJvmDnsProperties();
 
         AdminCommandRegistry.register();
-        RemoteSoundHandler.init();
         RemoteCustomSoundHandler.init();
 
-        tooltipScreenshotKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+        tooltipScreenshotKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.caffeine_dungeons.tooltip_screenshot",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_F7,
-                KeyBinding.Category.MISC
+                KeyMapping.Category.MISC
         ));
 
-        partyScreenKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+        partyScreenKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.caffeine_dungeons.party_screen",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_P,
-                KeyBinding.Category.MISC
+                KeyMapping.Category.MISC
         ));
 
-        hudEditorKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+        hudEditorKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.caffeine_dungeons.open_hud_editor",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_UNKNOWN,
-                KeyBinding.Category.MISC
+                KeyMapping.Category.MISC
         ));
 
-        testEssenceKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+        testEssenceKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.caffeine_dungeons.test_essence",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_K,
-                KeyBinding.Category.MISC
+                KeyMapping.Category.MISC
         ));
 
         ClientTickEvents.START_CLIENT_TICK.register(client -> TooltipTracker.clear());
@@ -130,13 +127,13 @@ public class CaffeineDungeons implements ClientModInitializer {
             }
 
             if (CaffeineConfig.get().accessoryHud.enabled) {
-                if (client.currentScreen instanceof net.minecraft.client.gui.screen.ingame.HandledScreen<?> screen) {
+                if (client.currentScreen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen) {
                     String title = screen.getTitle().getString()
                             .replaceAll("§[0-9a-fk-orA-FK-OR]", "").trim();
                     if (title.contains("Accessory Bag")) {
                         AccessoryTracker.getInstance().tickInBag();
                         for (var slot : screen.getScreenHandler().slots) {
-                            net.minecraft.item.ItemStack stack = slot.getStack();
+                            net.minecraft.world.item.ItemStack stack = slot.getStack();
                             if (!stack.isEmpty()) {
                                 String name = stack.getName().getString()
                                         .replaceAll("§[0-9a-fk-orA-FK-OR]", "").trim();
@@ -164,13 +161,13 @@ public class CaffeineDungeons implements ClientModInitializer {
             }
 
             if (CaffeineConfig.get().petHud.enabled || CaffeineConfig.get().petDisplayHud.enabled) {
-                if (client.currentScreen instanceof net.minecraft.client.gui.screen.ingame.HandledScreen<?> screen) {
+                if (client.currentScreen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen) {
                     String title = screen.getTitle().getString()
                             .replaceAll("§[0-9a-fk-orA-FK-OR]", "").trim();
                     if (title.contains("Pets")) {
                         PetTracker.getInstance().tickInBag();
                         for (var slot : screen.getScreenHandler().slots) {
-                            net.minecraft.item.ItemStack stack = slot.getStack();
+                            net.minecraft.world.item.ItemStack stack = slot.getStack();
                             if (!stack.isEmpty()) PetTracker.getInstance().scanSlot(stack);
                         }
                     } else {
@@ -259,19 +256,19 @@ public class CaffeineDungeons implements ClientModInitializer {
 
     // Test command to add a fake essence skull for testing render
     private void addTestEssenceSkull() {
-        if (MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-            BlockPos playerPos = MinecraftClient.getInstance().player.getBlockPos();
-            BlockPos testPos = playerPos.add(5, 0, 5); // 5 blocks east
+        if (Minecraft.getInstance().player != null && Minecraft.getInstance().world != null) {
+            net.minecraft.core.BlockPos playerPos = Minecraft.getInstance().player.getBlockPos();
+            net.minecraft.core.BlockPos testPos = playerPos.add(5, 0, 5); // 5 blocks east
             EssenceDetector.onEssenceSkullDetected(testPos);
             System.out.println("[CaffeineDungeons] Added test essence skull at " + testPos);
         }
     }
 
-    public static KeyBinding getTooltipScreenshotKey() {
+    public static KeyMapping getTooltipScreenshotKey() {
         return tooltipScreenshotKey;
     }
 
-    public static KeyBinding getPartyScreenKey() {
+    public static KeyMapping getPartyScreenKey() {
         return partyScreenKey;
     }
 }

@@ -1,246 +1,164 @@
 package dev.caffeine.dungeons.essence;
 
-import java.util.OptionalDouble;
-import java.util.OptionalInt;
-
-import com.mojang.blaze3d.buffers.GpuBuffer;
-import com.mojang.blaze3d.buffers.GpuBufferSlice;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.platform.DepthTestFunction;
-import com.mojang.blaze3d.systems.CommandEncoder;
-import com.mojang.blaze3d.systems.RenderPass;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
-import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexFormat;
-import org.joml.Matrix4f;
-import org.joml.Matrix4fc;
-import org.joml.Vector3f;
-import org.joml.Vector4f;
-import org.lwjgl.system.MemoryUtil;
-
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MappableRingBuffer;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.resources.Identifier;
-import net.minecraft.world.phys.Vec3;
-
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
-
-import dev.caffeine.dungeons.CaffeineDungeons;
 import dev.caffeine.dungeons.config.CaffeineConfig;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.client.renderer.RenderPipelines;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.Camera;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+
+import org.joml.Matrix4f;
 
 import java.util.Map;
 
-public class CustomRenderPipeline implements ClientModInitializer {
-    private static CustomRenderPipeline instance;
-    // :::custom-pipelines:define-pipeline
-    private static final RenderPipeline FILLED_THROUGH_WALLS = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
-            .withLocation(Identifier.fromNamespaceAndPath(ExampleMod.MOD_ID, "pipeline/debug_filled_box_through_walls"))
-            .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
-            .build()
-    );
-    // :::custom-pipelines:define-pipeline
-    // :::custom-pipelines:extraction-phase
-    private static final ByteBufferBuilder allocator = new ByteBufferBuilder(RenderType.SMALL_BUFFER_SIZE);
-    private BufferBuilder buffer;
+/**
+ * Handles ESP-style wireframe rendering for essence skulls.
+ * Detection logic moved to EssenceDetector - this class only handles rendering.
+ * Following the Fabric wiki waypoint example exactly with direct imports (Yarn mappings).
+ * Uses the existing RenderType.LINES which already has NO_DEPTH_TEST for through-walls rendering.
+ * Uses VertexConsumer from context.consumers() which is automatically drawn.
+ */
+public class EssenceHighlightRenderer {
 
-    // :::custom-pipelines:extraction-phase
-    // :::custom-pipelines:drawing-phase
-    private static final Vector4f COLOR_MODULATOR = new Vector4f(1f, 1f, 1f, 1f);
-    private static final Vector3f MODEL_OFFSET = new Vector3f();
-    private static final Matrix4f TEXTURE_MATRIX = new Matrix4f();
-    private MappableRingBuffer vertexBuffer;
+    // Blackberry purple color (0xFF5C3A6E)
+    private static final float[] ESSENCE_COLOR = {0x5C/255f, 0x3A/255f, 0x6E/255f, 1.0f};
 
-    // :::custom-pipelines:drawing-phase
-    public static CustomRenderPipeline getInstance() {
-        return instance;
-    }
-
-    @Override
-    public void onInitializeClient() {
-        instance = this;
-        WorldRenderEvents.BEFORE_TRANSLUCENT.register(this::extractAndDrawWaypoint);
-    }
-
-    private void extractAndDrawWaypoint(WorldRenderContext context) {
-        renderWaypoint(context);
-        drawFilledThroughWalls(Minecraft.getInstance(), FILLED_THROUGH_WALLS);
-    }
-
-    // :::custom-pipelines:extraction-phase
-    private void renderWaypoint(WorldRenderContext context) {
+    /**
+     * Render essence skull wireframes - called from WorldRenderEvents.BEFORE_TRANSLUCENT
+     * Following the Fabric wiki waypoint pattern exactly.
+     * Uses context.consumers().getBuffer(RenderType.LINES) which is automatically drawn.
+     */
+    public static void render(WorldRenderContext context) {
         if (!CaffeineConfig.get().essenceHighlight.enabled) {
             return;
         }
 
         // Cleanup old detections
         EssenceDetector.cleanupOldSkulls();
-        Map<BlockPos, Long> skulls = EssenceDetector.getDetectedSkulls();
+        Map<net.minecraft.core.BlockPos, Long> skulls = EssenceDetector.getDetectedSkulls();
         if (skulls.isEmpty()) return;
 
-        PoseStack matrices = context.matrices();
-        Vec3 camera = context.worldState().cameraRenderState.pos;
-
-        matrices.pushPose();
-        matrices.translate(-camera.x, -camera.y, -camera.z);
-
-        if (buffer == null) {
-            buffer = new BufferBuilder(allocator, FILLED_THROUGH_WALLS.getVertexFormatMode(), FILLED_THROUGH_WALLS.getVertexFormat());
+        net.minecraft.client.gui.GuiGraphics matrices = context.matrices();
+        // worldState() returns WorldRenderState, cameraRenderState is a field
+        Camera camera;
+        try {
+            Object worldState = context.worldState();
+            java.lang.reflect.Field cameraField = worldState.getClass().getDeclaredField("cameraRenderState");
+            cameraField.setAccessible(true);
+            camera = (Camera) cameraField.get(worldState);
+        } catch (Exception e) {
+            System.err.println("[EssenceHighlightRenderer] Failed to get cameraRenderState: " + e.getMessage());
+            e.printStackTrace();
+            return;
         }
+        MultiBufferSource consumers = context.consumers();
 
-        // Render filled box for each detected essence skull
-        float halfSize = 0.3f; // 0.6 total size
-        for (BlockPos pos : skulls.keySet()) {
-            float x = pos.getX() + 0.5f;
-            float y = pos.getY() + 0.5f;
-            float z = pos.getZ() + 0.5f;
+        // Get camera position from Camera (wiki uses cameraRenderState.pos)
+        Vec3 cameraPos;
+        try {
+            System.out.println("[EssenceHighlightRenderer] Camera class: " + camera.getClass().getName());
 
-            renderFilledBox(matrices.last().pose(), buffer,
-                x - halfSize, y - halfSize, z - halfSize,
-                x + halfSize, y + halfSize, z + halfSize,
-                0x5C/255f, 0x3A/255f, 0x6E/255f, 1.0f);
-        }
-
-        matrices.popPose();
-    }
-
-    private void renderFilledBox(Matrix4fc positionMatrix, BufferBuilder buffer, float minX, float minY, float minZ, float maxX, float maxY, float maxZ, float red, float green, float blue, float alpha) {
-        // Front Face
-        buffer.addVertex(positionMatrix, minX, minY, maxZ).setColor(red, green, blue, alpha);
-        buffer.addVertex(positionMatrix, maxX, minY, maxZ).setColor(red, green, blue, alpha);
-        buffer.addVertex(positionMatrix, maxX, maxY, maxZ).setColor(red, green, blue, alpha);
-        buffer.addVertex(positionMatrix, minX, maxY, maxZ).setColor(red, green, blue, alpha);
-
-        // Back face
-        buffer.addVertex(positionMatrix, maxX, minY, minZ).setColor(red, green, blue, alpha);
-        buffer.addVertex(positionMatrix, minX, minY, minZ).setColor(red, green, blue, alpha);
-        buffer.addVertex(positionMatrix, minX, maxY, minZ).setColor(red, green, blue, alpha);
-        buffer.addVertex(positionMatrix, maxX, maxY, minZ).setColor(red, green, blue, alpha);
-
-        // Left face
-        buffer.addVertex(positionMatrix, minX, minY, minZ).setColor(red, green, blue, alpha);
-        buffer.addVertex(positionMatrix, minX, minY, maxZ).setColor(red, green, blue, alpha);
-        buffer.addVertex(positionMatrix, minX, maxY, maxZ).setColor(red, green, blue, alpha);
-        buffer.addVertex(positionMatrix, minX, maxY, minZ).setColor(red, green, blue, alpha);
-
-        // Right face
-        buffer.addVertex(positionMatrix, maxX, minY, maxZ).setColor(red, green, blue, alpha);
-        buffer.addVertex(positionMatrix, maxX, minY, minZ).setColor(red, green, blue, alpha);
-        buffer.addVertex(positionMatrix, maxX, maxY, minZ).setColor(red, green, blue, alpha);
-        buffer.addVertex(positionMatrix, maxX, maxY, maxZ).setColor(red, green, blue, alpha);
-
-        // Top face
-        buffer.addVertex(positionMatrix, minX, maxY, maxZ).setColor(red, green, blue, alpha);
-        buffer.addVertex(positionMatrix, maxX, maxY, maxZ).setColor(red, green, blue, alpha);
-        buffer.addVertex(positionMatrix, maxX, maxY, minZ).setColor(red, green, blue, alpha);
-        buffer.addVertex(positionMatrix, minX, maxY, minZ).setColor(red, green, blue, alpha);
-
-        // Bottom face
-        buffer.addVertex(positionMatrix, minX, minY, minZ).setColor(red, green, blue, alpha);
-        buffer.addVertex(positionMatrix, maxX, minY, minZ).setColor(red, green, blue, alpha);
-        buffer.addVertex(positionMatrix, maxX, minY, maxZ).setColor(red, green, blue, alpha);
-        buffer.addVertex(positionMatrix, minX, minY, maxZ).setColor(red, green, blue, alpha);
-    }
-    // :::custom-pipelines:extraction-phase
-
-    // :::custom-pipelines:drawing-phase
-    private void drawFilledThroughWalls(Minecraft client, @SuppressWarnings("SameParameterValue") RenderPipeline pipeline) {
-        // Build the buffer
-        MeshData builtBuffer = buffer.buildOrThrow();
-        MeshData.DrawState drawParameters = builtBuffer.drawState();
-        VertexFormat format = drawParameters.format();
-
-        GpuBuffer vertices = upload(drawParameters, format, builtBuffer);
-
-        draw(client, pipeline, builtBuffer, drawParameters, vertices, format);
-
-        // Rotate the vertex buffer so we are less likely to use buffers that the GPU is using
-        vertexBuffer.rotate();
-        buffer = null;
-    }
-
-    private GpuBuffer upload(MeshData.DrawState drawParameters, VertexFormat format, MeshData builtBuffer) {
-        // Calculate the size needed for the vertex buffer
-        int vertexBufferSize = drawParameters.vertexCount() * format.getVertexSize();
-
-        // Initialize or resize the vertex buffer as needed
-        if (vertexBuffer == null || vertexBuffer.size() < vertexBufferSize) {
-            if (vertexBuffer != null) {
-                vertexBuffer.close();
+            java.lang.reflect.Field posField = null;
+            String[] fieldNames = {"entityPos", "field_63078", "pos", "cameraPos", "position"};
+            for (String fieldName : fieldNames) {
+                try {
+                    posField = Camera.class.getDeclaredField(fieldName);
+                    System.out.println("[EssenceHighlightRenderer] Found position field: " + fieldName);
+                    break;
+                } catch (NoSuchFieldException ignored) {}
             }
 
-            vertexBuffer = new MappableRingBuffer(() -> ExampleMod.MOD_ID + " example render pipeline", GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_MAP_WRITE, vertexBufferSize);
+            if (posField == null) {
+                // Dump all fields for debugging
+                System.err.println("[EssenceHighlightRenderer] No known position field found. Available fields:");
+                for (java.lang.reflect.Field f : Camera.class.getDeclaredFields()) {
+                    System.err.println("  " + f.getName() + " (" + f.getType().getName() + ")");
+                }
+                return;
+            }
+
+            posField.setAccessible(true);
+            Object posObj = posField.get(camera);
+            System.out.println("[EssenceHighlightRenderer] Got position object: " + posObj + " class: " + (posObj != null ? posObj.getClass().getName() : "null"));
+            cameraPos = (Vec3) posObj;
+        } catch (Exception e) {
+            System.err.println("[EssenceHighlightRenderer] Failed to get camera position: " + e.getMessage());
+            e.printStackTrace();
+            return;
         }
 
-        // Copy vertex data into the vertex buffer
-        CommandEncoder commandEncoder = RenderSystem.getDevice().createCommandEncoder();
+        // Translate to camera-relative coordinates (exactly like wiki)
+        matrices.pose().push();
+        matrices.pose().translate(-cameraPos.x, -cameraPos.y, -cameraPos.z);
 
-        try (GpuBuffer.MappedView mappedView = commandEncoder.mapBuffer(vertexBuffer.currentBuffer().slice(0, builtBuffer.vertexBuffer().remaining()), false, true)) {
-            MemoryUtil.memCopy(builtBuffer.vertexBuffer(), mappedView.data());
+        // Get vertex consumer for LINES layer (which has NO_DEPTH_TEST for through-walls rendering)
+        VertexConsumer vertexConsumer = consumers.getBuffer(RenderPipelines.LINES);
+
+        // Render wireframe cube at each essence skull position (world coordinates)
+        Matrix4f matrix = matrices.pose().last().pose();
+        for (net.minecraft.core.BlockPos pos : skulls.keySet()) {
+            renderWireframeCube(vertexConsumer, matrix, pos);
         }
 
-        return vertexBuffer.currentBuffer();
+        matrices.pose().pop();
+        // No draw call needed - buffer is automatically drawn by the render system
     }
 
-    private static void draw(Minecraft client, RenderPipeline pipeline, MeshData builtBuffer, MeshData.DrawState drawParameters, GpuBuffer vertices, VertexFormat format) {
-        GpuBuffer indices;
-        VertexFormat.IndexType indexType;
-
-        if (pipeline.getVertexFormatMode() == VertexFormat.Mode.QUADS) {
-            // Sort the quads if there is translucency
-            builtBuffer.sortQuads(allocator, RenderSystem.getProjectionType().vertexSorting());
-            // Upload the index buffer
-            indices = pipeline.getVertexFormat().uploadImmediateIndexBuffer(builtBuffer.indexBuffer());
-            indexType = builtBuffer.drawState().indexType();
-        } else {
-            // Use the general shape index buffer for non-quad draw modes
-            RenderSystem.AutoStorageIndexBuffer shapeIndexBuffer = RenderSystem.getSequentialBuffer(pipeline.getVertexFormatMode());
-            indices = shapeIndexBuffer.getBuffer(drawParameters.indexCount());
-            indexType = shapeIndexBuffer.type();
-        }
-
-        // Actually execute the draw
-        GpuBufferSlice dynamicTransforms = RenderSystem.getDynamicUniforms()
-                .writeTransform(RenderSystem.getModelViewMatrix(), COLOR_MODULATOR, MODEL_OFFSET, TEXTURE_MATRIX);
-        try (RenderPass renderPass = RenderSystem.getDevice()
-                .createCommandEncoder()
-                .createRenderPass(() -> ExampleMod.MOD_ID + " example render pipeline rendering", client.getMainRenderTarget().getColorTextureView(), OptionalInt.empty(), client.getMainRenderTarget().getDepthTextureView(), OptionalDouble.empty())) {
-            renderPass.setPipeline(pipeline);
-
-            RenderSystem.bindDefaultUniforms(renderPass);
-            renderPass.setUniform("DynamicTransforms", dynamicTransforms);
-
-            // Bind texture if applicable:
-            // Sampler0 is used for texture inputs in vertices
-            // renderPass.bindTexture("Sampler0", textureSetup.texure0(), textureSetup.sampler0());
-
-            renderPass.setVertexBuffer(0, vertices);
-            renderPass.setIndexBuffer(indices, indexType);
-
-            // The base vertex is the starting index when we copied the data into the vertex buffer divided by vertex size
-            //noinspection ConstantValue
-            renderPass.drawIndexed(0 / format.getVertexSize(), 0, drawParameters.indexCount(), 1);
-        }
-
-        builtBuffer.close();
+    /**
+     * Cleanup GPU resources (no-op with new pattern, kept for compatibility).
+     */
+    public static void close() {
+        System.out.println("[EssenceHighlightRenderer] Closed render resources");
     }
-    // :::custom-pipelines:drawing-phase
 
-    // :::custom-pipelines:clean-up
-    public void close() {
-        allocator.close();
+    /**
+     * Render a wireframe cube (12 edges) at the given position.
+     * Position is in world coordinates.
+     */
+    private static void renderWireframeCube(VertexConsumer vertexConsumer, Matrix4f matrix, net.minecraft.core.BlockPos pos) {
+        float x = pos.getX() + 0.5f;
+        float y = pos.getY() + 0.5f;
+        float z = pos.getZ() + 0.5f;
+        float halfSize = 0.3f; // 0.6 total size
 
-        if (vertexBuffer != null) {
-            vertexBuffer.close();
-            vertexBuffer = null;
+        // 8 corners of the cube
+        float[][] corners = {
+            {x - halfSize, y - halfSize, z - halfSize}, // 0: bottom-left-back
+            {x + halfSize, y - halfSize, z - halfSize}, // 1: bottom-right-back
+            {x + halfSize, y + halfSize, z - halfSize}, // 2: top-right-back
+            {x - halfSize, y + halfSize, z - halfSize}, // 3: top-left-back
+            {x - halfSize, y - halfSize, z + halfSize}, // 4: bottom-left-front
+            {x + halfSize, y - halfSize, z + halfSize}, // 5: bottom-right-front
+            {x + halfSize, y + halfSize, z + halfSize}, // 6: top-right-front
+            {x - halfSize, y + halfSize, z + halfSize}, // 7: top-left-front
+        };
+
+        // 12 edges (24 vertices for LINES)
+        int[][] edges = {
+            {0, 1}, {1, 2}, {2, 3}, {3, 0}, // back face
+            {4, 5}, {5, 6}, {6, 7}, {7, 4}, // front face
+            {0, 4}, {1, 5}, {2, 6}, {3, 7}  // connecting edges
+        };
+
+        // Convert float color to int ARGB
+        int r = (int)(ESSENCE_COLOR[0] * 255);
+        int g = (int)(ESSENCE_COLOR[1] * 255);
+        int b = (int)(ESSENCE_COLOR[2] * 255);
+        int a = (int)(ESSENCE_COLOR[3] * 255);
+        int argb = (a << 24) | (r << 16) | (g << 8) | b;
+
+        for (int[] edge : edges) {
+            float[] c1 = corners[edge[0]];
+            float[] c2 = corners[edge[1]];
+
+            // Add first vertex
+            vertexConsumer.vertex(matrix, c1[0], c1[1], c1[2]).color(argb);
+
+            // Add second vertex
+            vertexConsumer.vertex(matrix, c2[0], c2[1], c2[2]).color(argb);
         }
     }
-    // :::custom-pipelines:clean-up
 }

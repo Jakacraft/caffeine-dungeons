@@ -1,11 +1,10 @@
 package dev.caffeine.dungeons.pet;
 
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.LoreComponent;
-import net.minecraft.component.type.NbtComponent;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.text.Text;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.nbt.NbtOps;
 
 import java.util.*;
 import java.util.concurrent.CopyOnWriteArraySet;
@@ -56,16 +55,16 @@ public class PetTracker {
     }
 
     public void scanSlot(ItemStack stack) {
-        NbtComponent customData = stack.get(DataComponentTypes.CUSTOM_DATA);
+        var customData = stack.get(DataComponents.CUSTOM_DATA);
         if (customData == null) return;
 
-        NbtCompound nbt = customData.copyNbt();
+        CompoundTag nbt = customData.copyTag();
         if (!nbt.contains("pet")) return;
 
         String id = nbt.getString("id").orElse("");
         if (id.isBlank()) return;
 
-        NbtCompound petNbt = nbt.getCompound("pet").orElse(new NbtCompound());
+        CompoundTag petNbt = nbt.getCompound("pet").orElse(new CompoundTag());
         int level = petNbt.getInt("level").orElse(0);
         int maxLevel = petNbt.getInt("max_level").orElse(DEFAULT_MAX_LEVEL);
         float exp = petNbt.getFloat("exp").orElse(0.0f);
@@ -73,9 +72,9 @@ public class PetTracker {
 
         boolean selectedLine = false;
         int progressPercent = -1;
-        LoreComponent lore = stack.get(DataComponentTypes.LORE);
+        var lore = stack.get(DataComponents.LORE);
         if (lore != null) {
-            for (Text line : lore.lines()) {
+            for (Component line : lore.lines()) {
                 String plain = line.getString().replaceAll("§[0-9a-fk-orA-FK-OR]", "").trim();
                 if (plain.replace("!", "").trim().equalsIgnoreCase("Selected")) {
                     selectedLine = true;

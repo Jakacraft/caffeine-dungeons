@@ -3,9 +3,10 @@ package dev.caffeine.dungeons.buff;
 import dev.caffeine.dungeons.config.CaffeineConfig;
 import dev.caffeine.dungeons.hud.GuiEditManager;
 import dev.caffeine.dungeons.hud.HudPosition;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import org.joml.Matrix3x2fStack;
 
 import java.util.List;
 
@@ -26,14 +27,14 @@ public class BuffHudRenderer {
     private static final int BAR_BG    = 0x50000000;
     private static final int TIMER_COL = 0xFFAAAAAA;
 
-    public static void render(DrawContext context) {
+    public static void render(GuiGraphics context) {
         BuffTracker tracker   = BuffTracker.getInstance();
-        MinecraftClient mc    = MinecraftClient.getInstance();
-        TextRenderer tr       = mc.textRenderer;
+        Minecraft mc    = Minecraft.getInstance();
+        Font tr       = mc.font;
         HudPosition pos       = CaffeineConfig.buffHudPos();
 
         // Resolve default position (top-right) on first render
-        int defaultX = mc.getWindow().getScaledWidth() - MIN_PANEL_W - MARGIN;
+        int defaultX = mc.getWindow().getGuiScaledWidth() - MIN_PANEL_W - MARGIN;
         pos.getX(defaultX);
         pos.getY(MARGIN);
 
@@ -56,7 +57,7 @@ public class BuffHudRenderer {
 
         GuiEditManager.register("Buff HUD", pos, panelW, contentH);
 
-        var matrices = context.getMatrices();
+        Matrix3x2fStack matrices = context.pose();
         matrices.pushMatrix();
         matrices.translate(pos.x, pos.y);
         matrices.scale(pos.scale, pos.scale);
@@ -75,15 +76,15 @@ public class BuffHudRenderer {
     // Width / height computation
     // -------------------------------------------------------------------------
 
-    private static int computeContentWidth(TextRenderer tr,
+    private static int computeContentWidth(Font tr,
                                            BuffEntry daily, BuffEntry tempEvent,
                                            List<BuffEntry> boosters, List<BuffEntry> tempBuffs) {
         int maxW = MIN_PANEL_W - PADDING * 2;
-        if (daily     != null) maxW = Math.max(maxW, tr.getWidth(daily.label()));
-        if (tempEvent != null) maxW = Math.max(maxW, tr.getWidth(tempEvent.label()));
-        for (BuffEntry b : boosters)  maxW = Math.max(maxW, tr.getWidth(b.label()));
+        if (daily     != null) maxW = Math.max(maxW, tr.width(daily.label()));
+        if (tempEvent != null) maxW = Math.max(maxW, tr.width(tempEvent.label()));
+        for (BuffEntry b : boosters)  maxW = Math.max(maxW, tr.width(b.label()));
         for (BuffEntry b : tempBuffs) {
-            int w = tr.getWidth(b.label()) + 4 + tr.getWidth(b.timerText());
+            int w = tr.width(b.label()) + 4 + tr.width(b.timerText());
             maxW = Math.max(maxW, w);
         }
         return maxW + PADDING * 2;
@@ -106,11 +107,11 @@ public class BuffHudRenderer {
     // PANEL style  (all coordinates relative to matrix origin = pos.x, pos.y)
     // -------------------------------------------------------------------------
 
-    private static void renderPanel(DrawContext ctx,
+    private static void renderPanel(GuiGraphics ctx,
                                     BuffEntry daily, BuffEntry tempEvent,
                                     List<BuffEntry> boosters, List<BuffEntry> tempBuffs,
                                     int panelH, int panelW, boolean hasTop, boolean hasMid, boolean hasBot) {
-        TextRenderer tr = MinecraftClient.getInstance().textRenderer;
+        Font tr = Minecraft.getInstance().font;
 
         ctx.fill(0, 0, panelW, panelH, PANEL_BG);
 
@@ -128,22 +129,22 @@ public class BuffHudRenderer {
         for (BuffEntry b : tempBuffs) cursor = drawTimed(ctx, tr, b, cursor, panelW);
     }
 
-    private static int drawPermanent(DrawContext ctx, TextRenderer tr, BuffEntry entry, int y, int panelW) {
+    private static int drawPermanent(GuiGraphics ctx, Font tr, BuffEntry entry, int y, int panelW) {
         int color = parseHex(entry.colorHex());
         String label = truncate(tr, entry.label(), panelW - PADDING * 2);
-        ctx.drawTextWithShadow(tr, label, PADDING, y + 1, color);
+        ctx.drawString(tr, label, PADDING, y + 1, color);
         return y + LINE_H;
     }
 
-    private static int drawTimed(DrawContext ctx, TextRenderer tr, BuffEntry entry, int y, int panelW) {
+    private static int drawTimed(GuiGraphics ctx, Font tr, BuffEntry entry, int y, int panelW) {
         int color    = parseHex(entry.colorHex());
         String timer = entry.timerText();
-        int timerW   = tr.getWidth(timer);
+        int timerW   = tr.width(timer);
 
         int labelMaxW = panelW - PADDING * 2 - timerW - 4;
         String label  = truncate(tr, entry.label(), labelMaxW);
-        ctx.drawTextWithShadow(tr, label, PADDING, y + 1, color);
-        ctx.drawTextWithShadow(tr, timer, panelW - PADDING - timerW, y + 1, TIMER_COL);
+        ctx.drawString(tr, label, PADDING, y + 1, color);
+        ctx.drawString(tr, timer, panelW - PADDING - timerW, y + 1, TIMER_COL);
 
         int barX = PADDING;
         int barY = y + LINE_H + 2;
@@ -155,7 +156,7 @@ public class BuffHudRenderer {
         return y + TIMED_H;
     }
 
-    private static void drawSep(DrawContext ctx, int y, int panelW) {
+    private static void drawSep(GuiGraphics ctx, int y, int panelW) {
         ctx.fill(PADDING, y + 3, panelW - PADDING, y + 4, SEP_COLOR);
     }
 
@@ -163,10 +164,10 @@ public class BuffHudRenderer {
     // TEXT style  (relative to matrix origin)
     // -------------------------------------------------------------------------
 
-    private static void renderText(DrawContext ctx,
+    private static void renderText(GuiGraphics ctx,
                                    BuffEntry daily, BuffEntry tempEvent,
                                    List<BuffEntry> boosters, List<BuffEntry> tempBuffs) {
-        TextRenderer tr = MinecraftClient.getInstance().textRenderer;
+        Font tr = Minecraft.getInstance().font;
         int cursor = 0;
         if (daily     != null) cursor = drawTextLine(ctx, tr, cursor, daily,    null);
         if (tempEvent != null) cursor = drawTextLine(ctx, tr, cursor, tempEvent, null);
@@ -174,11 +175,11 @@ public class BuffHudRenderer {
         for (BuffEntry b : tempBuffs) cursor = drawTextLine(ctx, tr, cursor, b, b.timerText());
     }
 
-    private static int drawTextLine(DrawContext ctx, TextRenderer tr,
+    private static int drawTextLine(GuiGraphics ctx, Font tr,
                                     int y, BuffEntry entry, String suffix) {
         int color   = parseHex(entry.colorHex());
         String text = suffix != null ? entry.label() + " §7" + suffix : entry.label();
-        ctx.drawTextWithShadow(tr, text, 0, y, color);
+        ctx.drawString(tr, text, 0, y, color);
         return y + LINE_H;
     }
 
@@ -195,9 +196,9 @@ public class BuffHudRenderer {
         }
     }
 
-    private static String truncate(TextRenderer tr, String text, int maxW) {
-        if (tr.getWidth(text) <= maxW) return text;
-        while (!text.isEmpty() && tr.getWidth(text + "…") > maxW)
+    private static String truncate(Font tr, String text, int maxW) {
+        if (tr.width(text) <= maxW) return text;
+        while (!text.isEmpty() && tr.width(text + "…") > maxW)
             text = text.substring(0, text.length() - 1);
         return text + "…";
     }

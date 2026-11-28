@@ -1,10 +1,10 @@
 package dev.caffeine.dungeons.mixin;
 
 import dev.caffeine.dungeons.hud.RarityHudRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.ingame.HandledScreen;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.screen.slot.Slot;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.inventory.Slot;
 import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -18,15 +18,15 @@ import dev.caffeine.dungeons.pet.PetHudRenderer;
 import dev.caffeine.dungeons.pet.PetTracker;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(HandledScreen.class)
+@Mixin(AbstractContainerScreen.class)
 public class HandledScreenMixin {
 
     private static boolean accessoryHudMouseWasDown = false;
     private static boolean petHudMouseWasDown = false;
 
     @Inject(method = "drawSlot", at = @At("HEAD"))
-    private void onDrawSlot(DrawContext context, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
-        RarityHudRenderer.renderSlotIndicator(context, slot.x, slot.y, slot.getStack());
+    private void onDrawSlot(GuiGraphics context, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
+        RarityHudRenderer.renderSlotIndicator(context, slot.x, slot.y, slot.getItem());
     }
 
     @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true)
@@ -43,7 +43,7 @@ public class HandledScreenMixin {
     }
 
     @Inject(method = "render", at = @At("TAIL"))
-    private void onRenderAccessoryHud(DrawContext context, int mouseX, int mouseY,
+    private void onRenderAccessoryHud(GuiGraphics context, int mouseX, int mouseY,
                                       float delta, CallbackInfo ci) {
         if (AccessoryTracker.getInstance().isInBagSession()) {
             AccessoryHudRenderer.render(context);
@@ -52,14 +52,14 @@ public class HandledScreenMixin {
     }
 
     private void pollAccessoryHudClick() {
-        long handle = MinecraftClient.getInstance().getWindow().getHandle();
+        long handle = Minecraft.getInstance().getWindow().handle();
         boolean isDown = GLFW.glfwGetMouseButton(handle, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
 
         if (isDown && !accessoryHudMouseWasDown) {
-            MinecraftClient mc = MinecraftClient.getInstance();
-            double scale = mc.getWindow().getScaleFactor();
-            double mouseX = mc.mouse.getX() / scale;
-            double mouseY = mc.mouse.getY() / scale;
+            Minecraft mc = Minecraft.getInstance();
+            double scale = mc.getWindow().getGuiScale();
+            double mouseX = mc.mouseHandler.xpos() / scale;
+            double mouseY = mc.mouseHandler.ypos() / scale;
             AccessoryHudRenderer.handleClick(mouseX, mouseY);
         }
         accessoryHudMouseWasDown = isDown;
@@ -79,7 +79,7 @@ public class HandledScreenMixin {
     }
 
     @Inject(method = "render", at = @At("TAIL"))
-    private void onRenderPetHud(DrawContext context, int mouseX, int mouseY,
+    private void onRenderPetHud(GuiGraphics context, int mouseX, int mouseY,
                                 float delta, CallbackInfo ci) {
         if (PetTracker.getInstance().isInBagSession()) {
             PetHudRenderer.render(context);
@@ -88,14 +88,14 @@ public class HandledScreenMixin {
     }
 
     private void pollPetHudClick() {
-        long handle = MinecraftClient.getInstance().getWindow().getHandle();
+        long handle = Minecraft.getInstance().getWindow().handle();
         boolean isDown = GLFW.glfwGetMouseButton(handle, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
 
         if (isDown && !petHudMouseWasDown) {
-            MinecraftClient mc = MinecraftClient.getInstance();
-            double scale = mc.getWindow().getScaleFactor();
-            double mouseX = mc.mouse.getX() / scale;
-            double mouseY = mc.mouse.getY() / scale;
+            Minecraft mc = Minecraft.getInstance();
+            double scale = mc.getWindow().getGuiScale();
+            double mouseX = mc.mouseHandler.xpos() / scale;
+            double mouseY = mc.mouseHandler.ypos() / scale;
             PetHudRenderer.handleClick(mouseX, mouseY);
         }
         petHudMouseWasDown = isDown;

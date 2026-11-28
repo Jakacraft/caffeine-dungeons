@@ -3,9 +3,9 @@ package dev.caffeine.dungeons.pet;
 import dev.caffeine.dungeons.config.CaffeineConfig;
 import dev.caffeine.dungeons.hud.GuiEditManager;
 import dev.caffeine.dungeons.hud.HudPosition;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -61,16 +61,16 @@ public class PetHudRenderer {
         return false;
     }
 
-    public static void render(DrawContext context) {
+    public static void render(GuiGraphics context) {
         clickAreas.clear();
 
         if (!CaffeineConfig.get().petHud.enabled) return;
         if (!PetTracker.getInstance().isInBagSession()) return;
 
-        MinecraftClient mc    = MinecraftClient.getInstance();
-        TextRenderer tr       = mc.textRenderer;
+        Minecraft mc    = Minecraft.getInstance();
+        Font tr       = mc.font;
         HudPosition pos       = CaffeineConfig.petHudPos();
-        int screenH           = mc.getWindow().getScaledHeight();
+        int screenH           = mc.getWindow().getGuiScaledHeight();
 
         pos.getX(MARGIN);
         pos.getY(MARGIN);
@@ -81,12 +81,12 @@ public class PetHudRenderer {
         GuiEditManager.register("Missing Pets", pos, MIN_PANEL_W, 60);
 
         if (CaffeineConfig.petHudStyle().equalsIgnoreCase("TEXT")) {
-            var matrices = context.getMatrices();
-            matrices.pushMatrix();
+            var matrices = context.pose();
+            matrices.push();
             matrices.translate(pos.x, pos.y);
             matrices.scale(pos.scale, pos.scale);
             renderText(context, tr, missing);
-            matrices.popMatrix();
+            matrices.pop();
             return;
         }
 
@@ -96,11 +96,11 @@ public class PetHudRenderer {
                 : "§f✗ §cMissing " + missing.size() + " §7/ §f" + total;
 
         String unhideBtn = hiddenCount > 0 ? "§7[Unhide All (" + hiddenCount + ")]" : null;
-        int unhideBtnW   = unhideBtn != null ? tr.getWidth(unhideBtn) : 0;
+        int unhideBtnW   = unhideBtn != null ? tr.width(unhideBtn) : 0;
 
         List<RenderLine> lines = buildLines(missing);
         int contentW = computeContentWidth(tr, lines, header);
-        int headerRowW = tr.getWidth(header) + (unhideBtn != null ? unhideBtnW + 8 : 0);
+        int headerRowW = tr.width(header) + (unhideBtn != null ? unhideBtnW + 8 : 0);
         int panelW = Math.max(MIN_PANEL_W, Math.max(contentW, headerRowW + PADDING * 2));
 
         int contentTopOff = PADDING + HEADER_H + SEP_H;
@@ -125,19 +125,19 @@ public class PetHudRenderer {
         lastW = (int)(panelW * pos.scale);
         lastH = (int)(panelH * pos.scale);
 
-        var matrices = context.getMatrices();
-        matrices.pushMatrix();
+        var matrices = context.pose();
+        matrices.push();
         matrices.translate(pos.x, pos.y);
         matrices.scale(pos.scale, pos.scale);
 
         context.fill(0, 0, panelW, panelH, PANEL_BG);
 
-        context.drawTextWithShadow(tr, header, PADDING, PADDING, 0xFFFFFFFF);
+        context.drawString(tr, header, PADDING, PADDING, 0xFFFFFFFF);
 
         if (unhideBtn != null) {
             int btnX = panelW - PADDING - unhideBtnW;
             int btnY = PADDING;
-            context.drawTextWithShadow(tr, unhideBtn, btnX, btnY, BTN_COL);
+            context.drawString(tr, unhideBtn, btnX, btnY, BTN_COL);
             clickAreas.add(new ClickArea(btnX, btnY, unhideBtnW, 9, () ->
                     PetTracker.getInstance().unhideAll()));
         }
@@ -168,43 +168,43 @@ public class PetHudRenderer {
         }
 
         context.disableScissor();
-        matrices.popMatrix();
+        matrices.pop();
     }
 
-    private static void renderText(DrawContext ctx, TextRenderer tr,
+    private static void renderText(GuiGraphics ctx, Font tr,
                                    List<PetEntry> missing) {
         int y = 0;
         PetRarity lastRarity = null;
         for (PetEntry entry : missing) {
             if (entry.maxRarity() != lastRarity) {
                 if (lastRarity != null) y += 3;
-                ctx.drawTextWithShadow(tr,
+                ctx.drawString(tr,
                         "§l" + entry.maxRarity().displayName.toUpperCase(),
                         0, y, entry.maxRarity().argb());
                 y += RARITY_H;
                 lastRarity = entry.maxRarity();
             }
-            ctx.drawTextWithShadow(tr, entry.name(), 0, y, entry.maxRarity().argb());
+            ctx.drawString(tr, entry.name(), 0, y, entry.maxRarity().argb());
             y += ITEM_H;
         }
     }
 
-    private static int computeContentWidth(TextRenderer tr, List<RenderLine> lines, String header) {
-        int maxW = tr.getWidth(header);
+    private static int computeContentWidth(Font tr, List<RenderLine> lines, String header) {
+        int maxW = tr.width(header);
         for (RenderLine line : lines) {
             switch (line.type()) {
                 case RARITY_HEADER -> {
                     String boldName = "§l" + line.rarity().displayName.toUpperCase();
-                    maxW = Math.max(maxW, tr.getWidth(boldName) + tr.getWidth(" (" + line.count() + ")"));
+                    maxW = Math.max(maxW, tr.width(boldName) + tr.width(" (" + line.count() + ")"));
                 }
-                case ITEM -> maxW = Math.max(maxW, tr.getWidth(line.entry().name()) + ICON_W + 4);
+                case ITEM -> maxW = Math.max(maxW, tr.width(line.entry().name()) + ICON_W + 4);
                 case SEP -> {}
             }
         }
         return maxW + PADDING * 2;
     }
 
-    private static void drawRenderLine(DrawContext ctx, TextRenderer tr,
+    private static void drawRenderLine(GuiGraphics ctx, Font tr,
                                        RenderLine line, int y, int panelW) {
         switch (line.type()) {
             case SEP -> ctx.fill(PADDING, y + 2, panelW - PADDING, y + 3, SEP_COLOR);
@@ -212,10 +212,10 @@ public class PetHudRenderer {
             case RARITY_HEADER -> {
                 PetRarity r = line.rarity();
                 String boldName   = "§l" + r.displayName.toUpperCase();
-                int nameW         = tr.getWidth(boldName);
-                ctx.drawTextWithShadow(tr, boldName,
+                int nameW         = tr.width(boldName);
+                ctx.drawString(tr, boldName,
                         PADDING, y + 1, r.argb());
-                ctx.drawTextWithShadow(tr, " (" + line.count() + ")",
+                ctx.drawString(tr, " (" + line.count() + ")",
                         PADDING + nameW, y + 1, 0xFF888888);
             }
 
@@ -223,11 +223,11 @@ public class PetHudRenderer {
                 PetEntry entry = line.entry();
                 String name    = truncate(tr, entry.name(),
                         panelW - PADDING * 2 - ICON_W - 4);
-                ctx.drawTextWithShadow(tr, name,
+                ctx.drawString(tr, name,
                         PADDING, y + 1, entry.maxRarity().argb());
 
                 int iconX = panelW - PADDING - ICON_W;
-                ctx.drawTextWithShadow(tr, "x", iconX, y + 1, ICON_COL);
+                ctx.drawString(tr, "x", iconX, y + 1, ICON_COL);
                 clickAreas.add(new ClickArea(iconX, y, ICON_W, ITEM_H, () ->
                         PetTracker.getInstance().hide(entry.id())));
             }
@@ -266,9 +266,9 @@ public class PetHudRenderer {
         };
     }
 
-    private static String truncate(TextRenderer tr, String text, int maxW) {
-        if (tr.getWidth(text) <= maxW) return text;
-        while (!text.isEmpty() && tr.getWidth(text + "…") > maxW)
+    private static String truncate(Font tr, String text, int maxW) {
+        if (tr.width(text) <= maxW) return text;
+        while (!text.isEmpty() && tr.width(text + "…") > maxW)
             text = text.substring(0, text.length() - 1);
         return text + "…";
     }

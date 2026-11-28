@@ -3,10 +3,11 @@ package dev.caffeine.dungeons.ability;
 import dev.caffeine.dungeons.config.CaffeineConfig;
 import dev.caffeine.dungeons.hud.GuiEditManager;
 import dev.caffeine.dungeons.hud.HudPosition;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import org.joml.Matrix3x2fStack;
 
 import java.util.List;
 
@@ -21,9 +22,9 @@ public class CooldownHudRenderer {
     private static final int BAR_H     = 3;
     private static final long SLIDE_MS = 180;
 
-    public static void render(DrawContext context) {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client.player == null || client.currentScreen != null) return;
+    public static void render(GuiGraphics context) throws CloneNotSupportedException {
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null || client.screen != null) return;
 
         // Resolve HUD position — defaults to top-left
         HudPosition pos = CaffeineConfig.cooldownHudPos();
@@ -31,7 +32,7 @@ public class CooldownHudRenderer {
         pos.getY(MARGIN);
 
         // Which half of the screen the panel sits on — flips accent + layout
-        boolean rightSide = pos.x > client.getWindow().getScaledWidth() / 2;
+        boolean rightSide = pos.x > client.getWindow().getGuiScaledWidth() / 2;
 
         List<CooldownEntry> entries = CooldownTracker.INSTANCE.getEntries();
 
@@ -42,10 +43,10 @@ public class CooldownHudRenderer {
 
         if (entries.isEmpty()) return;
 
-        TextRenderer tr = client.textRenderer;
+        Font tr = client.font;
         long now = System.currentTimeMillis();
 
-        var matrices = context.getMatrices();
+        Matrix3x2fStack matrices = context.pose();
         matrices.pushMatrix();
         matrices.translate(pos.x, pos.y);
         matrices.scale(pos.scale, pos.scale);
@@ -56,11 +57,11 @@ public class CooldownHudRenderer {
             renderPanels(context, entries, tr, now, rightSide);
         }
 
-        matrices.popMatrix();
+        matrices.clone();
     }
 
-    private static void renderPanels(DrawContext context, List<CooldownEntry> entries,
-                                     TextRenderer tr, long now, boolean rightSide) {
+    private static void renderPanels(GuiGraphics context, List<CooldownEntry> entries,
+                                     Font tr, long now, boolean rightSide) {
         for (int i = 0; i < entries.size(); i++) {
             CooldownEntry entry = entries.get(i);
             float alpha = entry.getFadeAlpha();
@@ -92,8 +93,8 @@ public class CooldownHudRenderer {
             // Ability name — padding shifts away from whichever side has the accent
             int textX = rightSide ? px + PAD : px + ACCENT_W + PAD;
             int textY = py + PAD;
-            context.drawTextWithShadow(tr,
-                    Text.literal(entry.abilityName),
+            context.drawString(tr,
+                    Component.literal(entry.abilityName),
                     textX, textY,
                     (a << 24) | 0xFFFFFF);
 
@@ -105,12 +106,12 @@ public class CooldownHudRenderer {
             int timerColor = remaining > 0.05f
                     ? (a << 24) | abilColor
                     : (a << 24) | 0x55FF55;
-            int timerW = tr.getWidth(timerStr);
+            int timerW = tr.width(timerStr);
             int timerX = rightSide
                     ? px + PANEL_W - ACCENT_W - timerW - PAD
                     : px + PANEL_W - timerW - PAD;
-            context.drawTextWithShadow(tr,
-                    Text.literal(timerStr),
+            context.drawString(tr,
+                    Component.literal(timerStr),
                     timerX, textY,
                     timerColor);
 
@@ -138,8 +139,8 @@ public class CooldownHudRenderer {
         }
     }
 
-    private static void renderText(DrawContext context, List<CooldownEntry> entries,
-                                   TextRenderer tr) {
+    private static void renderText(GuiGraphics context, List<CooldownEntry> entries,
+                                   Font tr) {
         int y = MARGIN;
         for (CooldownEntry entry : entries) {
             float alpha = entry.getFadeAlpha();
@@ -149,11 +150,11 @@ public class CooldownHudRenderer {
             String line = remaining > 0.05f
                     ? String.format("%s \u00a77%.1fs", entry.abilityName, remaining)
                     : entry.abilityName + " \u00a7a\u2713";
-            context.drawTextWithShadow(tr,
-                    Text.literal(line),
+            context.drawString(tr,
+                    Component.literal(line),
                     MARGIN, y,
                     (a << 24) | (entry.color & 0x00FFFFFF));
-            y += tr.fontHeight + 2;
+            y += tr.lineHeight + 2;
         }
     }
 }

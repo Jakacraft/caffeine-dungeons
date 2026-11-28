@@ -3,12 +3,12 @@ package dev.caffeine.dungeons.skillxp;
 import dev.caffeine.dungeons.config.CaffeineConfig;
 import dev.caffeine.dungeons.hud.GuiEditManager;
 import dev.caffeine.dungeons.hud.HudPosition;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 
 public final class SkillXpHudRenderer {
 
@@ -37,19 +37,19 @@ public final class SkillXpHudRenderer {
 
     private static final int VBAR_FILL = 0xFF80FF20;
 
-    private static final Identifier XP_BAR_BACKGROUND = Identifier.of("minecraft", "hud/experience_bar_background");
-    private static final Identifier XP_BAR_PROGRESS = Identifier.of("minecraft", "hud/experience_bar_progress");
+    private static final Identifier XP_BAR_BACKGROUND = Identifier.parse("minecraft:hud/experience_bar_background");
+    private static final Identifier XP_BAR_PROGRESS = Identifier.parse("minecraft:hud/experience_bar_progress");
 
     private SkillXpHudRenderer() {}
 
-    public static void render(DrawContext context) {
-        MinecraftClient client = MinecraftClient.getInstance();
+    public static void render(GuiGraphics context) {
+        Minecraft client = Minecraft.getInstance();
         if (client.player == null) return;
 
         SkillXpEntry entry = SkillXpTracker.INSTANCE.getCurrent();
 
         int screenW = client.getWindow().getScaledWidth();
-        int screenH = client.getWindow().getScaledHeight();
+        int screenH = client.getWindow().getGuiScaledHeight();
 
         HudPosition pos = CaffeineConfig.skillXpHudPos();
         boolean textStyle = CaffeineConfig.skillXpHudStyle().equalsIgnoreCase("TEXT");
@@ -70,8 +70,8 @@ public final class SkillXpHudRenderer {
         float alpha = entry.alpha(now);
         if (alpha <= 0f) return;
 
-        var matrices = context.getMatrices();
-        matrices.pushMatrix();
+        var matrices = context.pose();
+        matrices.push();
         matrices.translate(baseX, baseY);
         matrices.scale(pos.scale, pos.scale);
 
@@ -81,11 +81,11 @@ public final class SkillXpHudRenderer {
             drawPanelStyle(context, entry, alpha, now);
         }
 
-        matrices.popMatrix();
+        matrices.pop();
     }
 
-    private static void drawVanillaStyle(DrawContext context, SkillXpEntry entry, float alpha, long now) {
-        TextRenderer tr = MinecraftClient.getInstance().textRenderer;
+    private static void drawVanillaStyle(GuiGraphics context, SkillXpEntry entry, float alpha, long now) {
+        Font tr = Minecraft.getInstance().font;
         int a = (int) (alpha * 255) << 24;
 
         String name = entry.skillName;
@@ -93,13 +93,13 @@ public final class SkillXpHudRenderer {
         String numbersText = format(entry.current) + " / " + format(entry.max);
 
         int nameGainY = 0;
-        context.drawText(tr, Text.literal(name), 0, nameGainY, (NAME_COLOR & 0x00FFFFFF) | a, true);
-        int gainW = tr.getWidth(gainText);
-        context.drawText(tr, Text.literal(gainText), VBAR_W - gainW, nameGainY, (GAIN_COLOR & 0x00FFFFFF) | a, true);
+        context.drawText(tr, Component.literal(name), 0, nameGainY, (NAME_COLOR & 0x00FFFFFF) | a, true);
+        int gainW = tr.width(gainText);
+        context.drawText(tr, Component.literal(gainText), VBAR_W - gainW, nameGainY, (GAIN_COLOR & 0x00FFFFFF) | a, true);
 
         int numY = nameGainY + 9 + VROW_GAP;
-        int numW = tr.getWidth(numbersText);
-        context.drawText(tr, Text.literal(numbersText), (VBAR_W - numW) / 2, numY, (VBAR_FILL & 0x00FFFFFF) | a, true);
+        int numW = tr.width(numbersText);
+        context.drawText(tr, Component.literal(numbersText), (VBAR_W - numW) / 2, numY, (VBAR_FILL & 0x00FFFFFF) | a, true);
 
         int barY = numY + 9 + VROW_GAP;
         int tint = a | 0x00FFFFFF;
@@ -119,8 +119,8 @@ public final class SkillXpHudRenderer {
         }
     }
 
-    private static void drawPanelStyle(DrawContext context, SkillXpEntry entry, float alpha, long now) {
-        TextRenderer tr = MinecraftClient.getInstance().textRenderer;
+    private static void drawPanelStyle(GuiGraphics context, SkillXpEntry entry, float alpha, long now) {
+        Font tr = Minecraft.getInstance().font;
         int a = (int) (alpha * 255) << 24;
 
         String name = entry.skillName;
@@ -130,9 +130,9 @@ public final class SkillXpHudRenderer {
         context.fill(0, 0, PANEL_TOTAL_W, PANEL_TOTAL_H, (BG_COLOR & 0x00FFFFFF) | a);
 
         int nameY = PANEL_PAD;
-        context.drawText(tr, Text.literal(name), PANEL_PAD, nameY, (NAME_COLOR & 0x00FFFFFF) | a, false);
-        int gainW = tr.getWidth(gainText);
-        context.drawText(tr, Text.literal(gainText), PANEL_TOTAL_W - PANEL_PAD - gainW, nameY, (GAIN_COLOR & 0x00FFFFFF) | a, false);
+        context.drawText(tr, Component.literal(name), PANEL_PAD, nameY, (NAME_COLOR & 0x00FFFFFF) | a, false);
+        int gainW = tr.width(gainText);
+        context.drawText(tr, Component.literal(gainText), PANEL_TOTAL_W - PANEL_PAD - gainW, nameY, (GAIN_COLOR & 0x00FFFFFF) | a, false);
 
         int barX = PANEL_PAD;
         int barY = nameY + 9 + ROW_GAP;
@@ -147,8 +147,8 @@ public final class SkillXpHudRenderer {
         }
 
         int numY = barY + BAR_H + ROW_GAP;
-        int numW = tr.getWidth(numbersText);
-        context.drawText(tr, Text.literal(numbersText), (PANEL_TOTAL_W - numW) / 2, numY, (NUMBERS_COLOR & 0x00FFFFFF) | a, false);
+        int numW = tr.width(numbersText);
+        context.drawText(tr, Component.literal(numbersText), (PANEL_TOTAL_W - numW) / 2, numY, (NUMBERS_COLOR & 0x00FFFFFF) | a, false);
     }
 
     private static String format(long n) {

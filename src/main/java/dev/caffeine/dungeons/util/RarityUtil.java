@@ -1,10 +1,9 @@
 package dev.caffeine.dungeons.util;
 
-import net.minecraft.item.ItemStack;
-import net.minecraft.text.Text;
-import net.minecraft.text.TextColor;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.LoreComponent;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.core.component.DataComponents;
 
 import java.util.List;
 import java.util.Optional;
@@ -33,9 +32,9 @@ public final class RarityUtil {
         if (nameColor != -1) return nameColor;
 
         // --- 2. First lore line colour ---
-        LoreComponent lore = stack.get(DataComponentTypes.LORE);
+        var lore = stack.get(DataComponents.LORE);
         if (lore != null) {
-            for (Text line : lore.lines()) {
+            for (Component line : lore.lines()) {
                 int loreColor = extractColor(line);
                 if (loreColor != -1) return loreColor;
             }
@@ -50,7 +49,7 @@ public final class RarityUtil {
      * Walks a Text tree (root + siblings) and returns the LAST non-null,
      * non-white TextColor it finds, as 0xFFRRGGBB.
      */
-    private static int extractColor(Text text) {
+    private static int extractColor(Component text) {
         // Take the LAST non-white color found across the whole tree, not the first.
         // Pet names are built as a grey "[Lvl. N] " prefix followed by a rarity-colored
         // species sibling — walking for the first color picks up the grey prefix and never
@@ -58,7 +57,7 @@ public final class RarityUtil {
         // segment, so first-vs-last makes no difference for them.
         int result = colorFromText(text);
 
-        for (Text sibling : text.getSiblings()) {
+        for (Component sibling : text.getSiblings()) {
             int sc = extractColor(sibling); // recurse so we catch nested siblings
             if (sc != -1) result = sc;
         }
@@ -66,7 +65,7 @@ public final class RarityUtil {
         return result;
     }
 
-    private static int colorFromText(Text text) {
+    private static int colorFromText(Component text) {
         TextColor tc = text.getStyle().getColor();
         if (tc == null) return -1;
 

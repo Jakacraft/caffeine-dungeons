@@ -2,8 +2,8 @@ package dev.caffeine.dungeons.hud;
 
 import dev.caffeine.dungeons.config.CaffeineConfig;
 import dev.caffeine.dungeons.util.RarityUtil;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.item.ItemStack;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.item.ItemStack;
 
 public final class RarityHudRenderer {
 
@@ -11,7 +11,7 @@ public final class RarityHudRenderer {
     private static final int   BORDER_THICKNESS = 2;
 
     // Called once per hotbar slot, before the item is drawn
-    public static void renderSlotIndicator(DrawContext context, int x, int y, ItemStack stack) {
+    public static void renderSlotIndicator(GuiGraphics context, int x, int y, ItemStack stack) {
         if (!CaffeineConfig.get().rarityIndicator.enabled) return;
         if (stack.isEmpty()) return;
 
@@ -35,7 +35,7 @@ public final class RarityHudRenderer {
         }
     }
 
-    private static void drawCircle(DrawContext context, int cx, int cy, float radius, int argb) {
+    private static void drawCircle(GuiGraphics context, int cx, int cy, float radius, int argb) {
         int r = Math.round(radius);
         for (int dy = -r; dy <= r; dy++) {
             int hw = (int) Math.round(Math.sqrt(radius * radius - dy * dy));
@@ -43,7 +43,7 @@ public final class RarityHudRenderer {
         }
     }
 
-    private static void drawBorder(DrawContext context, int x1, int y1, int x2, int y2,
+    private static void drawBorder(GuiGraphics context, int x1, int y1, int x2, int y2,
                                    int thickness, int argb) {
         context.fill(x1,             y1,             x2,             y1 + thickness, argb);
         context.fill(x1,             y2 - thickness, x2,             y2,             argb);

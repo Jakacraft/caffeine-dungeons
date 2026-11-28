@@ -3,11 +3,11 @@ package dev.caffeine.dungeons.vitals;
 import dev.caffeine.dungeons.config.CaffeineConfig;
 import dev.caffeine.dungeons.hud.GuiEditManager;
 import dev.caffeine.dungeons.hud.HudPosition;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.screen.GameMenuScreen;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
 
 public final class VitalsHudRenderer {
 
@@ -38,10 +38,10 @@ public final class VitalsHudRenderer {
 
     private VitalsHudRenderer() {}
 
-    public static void render(DrawContext context) {
-        MinecraftClient client = MinecraftClient.getInstance();
+    public static void render(GuiGraphics context) {
+        Minecraft client = Minecraft.getInstance();
         if (client.player == null) return;
-        if (client.currentScreen != null && !(client.currentScreen instanceof GameMenuScreen)) return;
+        if (client.currentScreen != null && !(client.currentScreen instanceof Screen)) return;
 
         VitalStat health = VitalsTracker.INSTANCE.getHealth();
         VitalStat mana = VitalsTracker.INSTANCE.getMana();
@@ -52,7 +52,7 @@ public final class VitalsHudRenderer {
         VitalStat speed = VitalsTracker.INSTANCE.get("speed");
 
         int screenW = client.getWindow().getScaledWidth();
-        int screenH = client.getWindow().getScaledHeight();
+        int screenH = client.getWindow().getGuiScaledHeight();
         int centerX = screenW / 2;
 
         int hotbarTop = screenH - HOTBAR_H;
@@ -62,7 +62,7 @@ public final class VitalsHudRenderer {
         int leftEdge = centerX - HOTBAR_HALF_W;
         int rightEdge = centerX + HOTBAR_HALF_W;
 
-        TextRenderer tr = client.textRenderer;
+        Font tr = client.font;
 
         if (CaffeineConfig.get().vitalsHud.health.enabled) {
             renderMainBar(context, tr, "health", CaffeineConfig.vitalsHealthPos(), health,
@@ -82,14 +82,14 @@ public final class VitalsHudRenderer {
         }
     }
 
-    private static void renderMainBar(DrawContext context, TextRenderer tr, String label, HudPosition pos,
+    private static void renderMainBar(GuiGraphics context, Font tr, String label, HudPosition pos,
                                       VitalStat stat, int fillTop, int fillBottom, int defaultLeft, int defaultTop) {
         int baseX = pos.getX(defaultLeft);
         int baseY = pos.getY(defaultTop);
         GuiEditManager.register(label, pos, MAIN_BAR_W, MAIN_BAR_H);
 
-        var matrices = context.getMatrices();
-        matrices.pushMatrix();
+        var matrices = context.pose();
+        matrices.push();
         matrices.translate(baseX, baseY);
         matrices.scale(pos.scale, pos.scale);
 
@@ -105,44 +105,44 @@ public final class VitalsHudRenderer {
         }
 
         String text = VitalStat.format(stat.current) + "/" + VitalStat.format(stat.max);
-        int textW = tr.getWidth(text);
+        int textW = tr.width(text);
         int textX = (MAIN_BAR_W - textW) / 2;
         int textY = (MAIN_BAR_H - tr.fontHeight) / 2 + 1;
-        context.drawText(tr, Text.literal(text), textX, textY, TEXT_COLOR, true);
+        context.drawText(tr, Component.literal(text), textX, textY, TEXT_COLOR, true);
 
-        matrices.popMatrix();
+        matrices.pop();
     }
 
-    private static void renderMiniChip(DrawContext context, TextRenderer tr, String label, HudPosition pos,
+    private static void renderMiniChip(GuiGraphics context, Font tr, String label, HudPosition pos,
                                        VitalStat stat, String abbrev, int defaultLeft, int defaultTop) {
         int baseX = pos.getX(defaultLeft);
         int baseY = pos.getY(defaultTop);
         GuiEditManager.register(label, pos, MINI_W, MINI_H);
 
-        var matrices = context.getMatrices();
-        matrices.pushMatrix();
+        var matrices = context.pose();
+        matrices.push();
         matrices.translate(baseX, baseY);
         matrices.scale(pos.scale, pos.scale);
 
         fillCapsuleOutlined(context, 0, MINI_W, 0, MINI_H, MINI_RADIUS, true, true, TRACK_TOP, TRACK_BOTTOM);
 
         String text = abbrev + " " + VitalStat.format(stat.current);
-        int textW = tr.getWidth(text);
+        int textW = tr.width(text);
         int scaledTextW = Math.round(textW * MINI_TEXT_SCALE);
         int textX = (MINI_W - scaledTextW) / 2;
         int scaledTextH = Math.round(tr.fontHeight * MINI_TEXT_SCALE);
         int textY = (MINI_H - scaledTextH) / 2 + 1;
 
-        matrices.pushMatrix();
+        matrices.push();
         matrices.translate(textX, textY);
         matrices.scale(MINI_TEXT_SCALE, MINI_TEXT_SCALE);
-        context.drawText(tr, Text.literal(text), 0, 0, TEXT_COLOR, true);
-        matrices.popMatrix();
+        context.drawText(tr, Component.literal(text), 0, 0, TEXT_COLOR, true);
+        matrices.pop();
 
-        matrices.popMatrix();
+        matrices.pop();
     }
 
-    private static void fillCapsuleOutlined(DrawContext context, int left, int right, int top, int height, int radius,
+    private static void fillCapsuleOutlined(GuiGraphics context, int left, int right, int top, int height, int radius,
                                             boolean roundLeft, boolean roundRight, int colorTop, int colorBottom) {
         fillCapsule(context, left, right, top, height, radius, roundLeft, roundRight, OUTLINE_COLOR, OUTLINE_COLOR, false);
 
@@ -156,7 +156,7 @@ public final class VitalsHudRenderer {
         }
     }
 
-    private static void fillCapsule(DrawContext context, int left, int right, int top, int height, int radius,
+    private static void fillCapsule(GuiGraphics context, int left, int right, int top, int height, int radius,
                                     boolean roundLeft, boolean roundRight, int colorTop, int colorBottom, boolean glossy) {
         radius = Math.min(radius, height / 2);
         for (int row = 0; row < height; row++) {

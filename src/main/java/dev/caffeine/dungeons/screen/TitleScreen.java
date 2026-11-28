@@ -4,11 +4,11 @@ import dev.caffeine.dungeons.Backend.BackendService;
 import dev.caffeine.dungeons.title.ChromaUtil;
 import dev.caffeine.dungeons.title.TitleEntry;
 import dev.caffeine.dungeons.title.TitleRegistry;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.Click;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,11 +36,11 @@ public class TitleScreen extends Screen {
     private int scrollOffset = 0;
 
     public TitleScreen() {
-        super(Text.literal("Titles"));
+        super(Component.literal("Titles"));
     }
 
     private UUID ownUuid() {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         return mc.player != null ? mc.player.getUuid() : null;
     }
 
@@ -54,12 +54,12 @@ public class TitleScreen extends Screen {
     private int rowCount() { return granted.size() + 1; } // +1 for "None"
 
     private int panelW() {
-        int maxTextW = textRenderer.getWidth("None");
+        int maxTextW = textRenderer.width("None");
         for (TitleEntry entry : granted) {
-            maxTextW = Math.max(maxTextW, textRenderer.getWidth(entry.titleText()));
+            maxTextW = Math.max(maxTextW, textRenderer.width(entry.titleText()));
         }
         String header = "\u2615  Titles";
-        maxTextW = Math.max(maxTextW, textRenderer.getWidth(header) + textRenderer.getWidth("99 unlocked") + 20);
+        maxTextW = Math.max(maxTextW, textRenderer.width(header) + textRenderer.width("99 unlocked") + 20);
         return Math.max(MIN_PANEL_W, Math.min((int) (width * 0.6), maxTextW + PAD * 2 + 16));
     }
 
@@ -77,7 +77,7 @@ public class TitleScreen extends Screen {
     private int py() { return (height - panelH()) / 2; }
 
     @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+    public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
         int px = px(), py = py();
         int pw = panelW(), ph = panelH();
         int listY = py + HEADER_H + PAD;
@@ -98,12 +98,12 @@ public class TitleScreen extends Screen {
         context.fill(px, py + HEADER_H - 1, px + pw, py + HEADER_H, ACCENT_ARGB);
 
         String title = "\u2615  Titles";
-        context.drawTextWithShadow(textRenderer, Text.literal(title),
+        context.drawString(textRenderer, Component.literal(title),
                 px + PAD, py + (HEADER_H - 9) / 2, ACCENT_ARGB);
 
         String countStr = granted.size() + " unlocked";
-        context.drawTextWithShadow(textRenderer, Text.literal(countStr),
-                px + pw - textRenderer.getWidth(countStr) - PAD,
+        context.drawString(textRenderer, Component.literal(countStr),
+                px + pw - textRenderer.width(countStr) - PAD,
                 py + (HEADER_H - 9) / 2, TEXT_DIM);
 
         // Rows
@@ -125,18 +125,18 @@ public class TitleScreen extends Screen {
             int textY = rowY + (ROW_H - 9) / 2;
 
             if (isActive) {
-                context.drawTextWithShadow(textRenderer, Text.literal("\u2713"), textX, textY, ACCENT_ARGB);
-                textX += textRenderer.getWidth("\u2713 ");
+                context.drawString(textRenderer, Component.literal("\u2713"), textX, textY, ACCENT_ARGB);
+                textX += textRenderer.width("\u2713 ");
             }
 
             if (idx == 0) {
-                context.drawTextWithShadow(textRenderer, Text.literal("None"), textX, textY, TEXT_DIM);
+                context.drawString(textRenderer, Component.literal("None"), textX, textY, TEXT_DIM);
             } else {
                 TitleEntry entry = granted.get(idx - 1);
                 int rgb = entry.isChroma()
                         ? (uuid != null ? ChromaUtil.getColor(uuid) : 0xFFFFFF)
                         : parseHex(entry.colorHex()) & 0x00FFFFFF;
-                context.drawTextWithShadow(textRenderer, Text.literal(entry.titleText()),
+                context.drawString(textRenderer, Component.literal(entry.titleText()),
                         textX, textY, 0xFF000000 | rgb);
             }
 
@@ -146,16 +146,16 @@ public class TitleScreen extends Screen {
 
         if (granted.isEmpty()) {
             String msg = "You have no titles yet";
-            context.drawTextWithShadow(textRenderer, Text.literal(msg),
-                    px + (pw - textRenderer.getWidth(msg)) / 2,
+            context.drawString(textRenderer, Component.literal(msg),
+                    px + (pw - textRenderer.width(msg)) / 2,
                     listY + ROW_H + 4, TEXT_DIM);
         }
 
         if (maxScroll > 0) {
             int end = Math.min(scrollOffset + visibleRows, rowCount());
             String scrollStr = (scrollOffset + 1) + "\u2013" + end + " / " + rowCount();
-            context.drawTextWithShadow(textRenderer, Text.literal(scrollStr),
-                    px + pw - textRenderer.getWidth(scrollStr) - PAD,
+            context.drawString(textRenderer, Component.literal(scrollStr),
+                    px + pw - textRenderer.width(scrollStr) - PAD,
                     py + ph - 12, TEXT_DIM);
         }
 
@@ -163,7 +163,7 @@ public class TitleScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(Click click, boolean doubled) {
+    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
         int px = px(), py = py();
         int ph = panelH();
         int listY = py + HEADER_H + PAD;

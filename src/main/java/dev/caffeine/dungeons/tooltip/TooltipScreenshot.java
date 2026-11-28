@@ -1,10 +1,10 @@
 package dev.caffeine.dungeons.tooltip;
 
 import dev.caffeine.dungeons.CaffeineDungeons;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.util.ScreenshotRecorder;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import com.mojang.blaze3d.platform.NativeImage;
+import net.minecraft.network.chat.Component;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -15,18 +15,18 @@ public final class TooltipScreenshot {
     private TooltipScreenshot() {}
 
     public static void capture() {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
         if (!TooltipTracker.isActive()) {
             if (client.player != null)
-                client.player.sendMessage(Text.literal("§cHover over an item first!"), true);
+                client.player.sendMessage(Component.literal("§cHover over an item first!"), true);
             return;
         }
 
         double scale  = client.getWindow().getScaleFactor();
         int fbX = (int) (TooltipTracker.getX()      * scale);
         int fbY = (int) (TooltipTracker.getY()      * scale);
-        int fbW = (int) (TooltipTracker.getWidth()  * scale);
+        int fbW = (int) (TooltipTracker.width()  * scale);
         int fbH = (int) (TooltipTracker.getHeight() * scale);
 
         int fbWidth  = client.getFramebuffer().textureWidth;
@@ -38,13 +38,13 @@ public final class TooltipScreenshot {
 
         if (fbW <= 0 || fbH <= 0) {
             if (client.player != null)
-                client.player.sendMessage(Text.literal("§cTooltip out of bounds!"), true);
+                client.player.sendMessage(Component.literal("§cTooltip out of bounds!"), true);
             return;
         }
 
         final int capX = fbX, capY = fbY, capW = fbW, capH = fbH;
 
-        ScreenshotRecorder.takeScreenshot(client.getFramebuffer(), full -> {
+        Screenshot.takeScreenshot(client.getFramebuffer(), full -> {
             try {
                 NativeImage cropped = new NativeImage(capW, capH, false);
                 for (int dy = 0; dy < capH; dy++)
@@ -60,12 +60,12 @@ public final class TooltipScreenshot {
 
                 if (client.player != null)
                     client.player.sendMessage(
-                            Text.literal("§aTooltip saved to screenshots/" + filename), true
+                            Component.literal("§aTooltip saved to screenshots/" + filename), true
                     );
             } catch (IOException e) {
                 CaffeineDungeons.LOGGER.error("[TooltipScreenshot] Failed to save", e);
                 if (client.player != null)
-                    client.player.sendMessage(Text.literal("§cFailed to save tooltip screenshot!"), true);
+                    client.player.sendMessage(Component.literal("§cFailed to save tooltip screenshot!"), true);
             }
         });
     }

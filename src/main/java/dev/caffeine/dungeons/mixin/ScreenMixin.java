@@ -4,10 +4,11 @@ import dev.caffeine.dungeons.CaffeineDungeons;
 import dev.caffeine.dungeons.screen.PartyChatListener;
 import dev.caffeine.dungeons.screen.PartyScreen;
 import dev.caffeine.dungeons.tooltip.TooltipScreenshot;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.input.KeyInput;
-import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.input.KeyEvent;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -17,25 +18,41 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class ScreenMixin {
 
     @Inject(method = "keyPressed", at = @At("HEAD"))
-    private void onKeyPressed(KeyInput input, CallbackInfoReturnable<Boolean> cir) {
-        MinecraftClient client = MinecraftClient.getInstance();
+    private void onKeyPressed(KeyEvent keyEvent, CallbackInfoReturnable<Boolean> cir) {
+        Minecraft client = Minecraft.getInstance();
+        boolean isScreenshot = false;
+        try {
+            java.lang.reflect.Field screenshotField = net.minecraft.client.Options.class.getDeclaredField("keyScreenshot");
+            screenshotField.setAccessible(true);
+            KeyMapping screenshotKey = (KeyMapping) screenshotField.get(client.options);
+            if (screenshotKey != null && screenshotKey.matches(keyEvent)) {
+                isScreenshot = true;
+            }
+        } catch (Exception e) {
+            try {
+                java.lang.reflect.Field screenshotField = net.minecraft.client.Options.class.getDeclaredField("screenshotKey");
+                screenshotField.setAccessible(true);
+                KeyMapping screenshotKey = (KeyMapping) screenshotField.get(client.options);
+                if (screenshotKey != null && screenshotKey.matches(keyEvent)) {
+                    isScreenshot = true;
+                }
+            } catch (Exception ignored) {}
+        }
+        if (isScreenshot) return;
 
-        if (client.options.screenshotKey.matchesKey(input)) return;
-
-        KeyBinding tooltipBinding = CaffeineDungeons.getTooltipScreenshotKey();
-        if (tooltipBinding != null && tooltipBinding.matchesKey(input)) {
+        KeyMapping tooltipBinding = CaffeineDungeons.getTooltipScreenshotKey();
+        if (tooltipBinding != null && tooltipBinding.matches(keyEvent)) {
             TooltipScreenshot.capture();
         }
 
-        KeyBinding partyBinding = CaffeineDungeons.getPartyScreenKey();
-        if (partyBinding != null && partyBinding.matchesKey(input)) {
-            // Don't open party screen if chat or command input is open
-            if (client.currentScreen instanceof net.minecraft.client.gui.screen.ChatScreen) return;
+        KeyMapping partyBinding = CaffeineDungeons.getPartyScreenKey();
+        if (partyBinding != null && partyBinding.matches(keyEvent)) {
+            if (client.screen instanceof ChatScreen) return;
             PartyScreen screen = new PartyScreen();
             PartyChatListener.INSTANCE.setActiveScreen(screen);
             client.setScreen(screen);
             if (client.player != null) {
-                client.player.networkHandler.sendChatCommand("partylist");
+                client.player.connection.sendCommand("party list");
             }
         }
     }

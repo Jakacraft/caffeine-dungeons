@@ -1,15 +1,16 @@
 package dev.caffeine.dungeons.screen;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.Click;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -44,11 +45,11 @@ public class PartyScreen extends Screen {
 
     private final List<String> members = new ArrayList<>();
     @Nullable private String leaderName = null;
-    private TextFieldWidget usernameField;
+    private EditBox usernameField;
     private int scrollOffset = 0;
 
     public PartyScreen() {
-        super(Text.literal("Party"));
+        super(Component.literal("Party"));
     }
 
     // Dynamic sizing — 80% of screen
@@ -71,7 +72,7 @@ public class PartyScreen extends Screen {
     }
 
     private boolean isLocalLeader() {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || leaderName == null) return false;
         return leaderName.equals(mc.player.getName().getString());
     }
@@ -83,43 +84,43 @@ public class PartyScreen extends Screen {
         int footerY = py + ph - FOOTER_H;
         int btnW = (pw - PAD * 2 - 8) / 3;
 
-        usernameField = new TextFieldWidget(textRenderer,
+        usernameField = new EditBox(font,
                 px + PAD, footerY + PAD,
                 pw - PAD * 2 - 56, 20,
-                Text.literal("Username"));
-        usernameField.setPlaceholder(Text.literal("Player name..."));
+                Component.literal("Username"));
+        usernameField.setPlaceholder(Component.literal("Player name..."));
         usernameField.setMaxLength(32);
         addDrawableChild(usernameField);
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("Invite"), btn -> {
-            String name = usernameField.getText().trim();
+        addDrawableChild(Button.builder(Component.literal("Invite"), btn -> {
+            String name = usernameField.getValue().trim();
             if (!name.isEmpty() && client != null && client.player != null) {
-                client.player.networkHandler.sendChatCommand("party " + name);
-                usernameField.setText("");
+                client.player.connection.sendChatCommand("party " + name);
+                usernameField.setValue("");
             }
-        }).dimensions(px + pw - 52, footerY + PAD - 1, 44, 22).build());
+        }).bounds(px + pw - 52, footerY + PAD - 1, 44, 22).build());
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("Create Party"), btn -> {
+        addDrawableChild(Button.builder(Component.literal("Create Party"), btn -> {
             if (client != null && client.player != null)
-                client.player.networkHandler.sendChatCommand("party create");
-        }).dimensions(px + PAD, footerY + PAD + 28, btnW, 20).build());
+                client.player.connection.sendChatCommand("party create");
+        }).bounds(px + PAD, footerY + PAD + 28, btnW, 20).build());
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("Leave Party"), btn -> {
+        addDrawableChild(Button.builder(Component.literal("Leave Party"), btn -> {
             if (client != null && client.player != null) {
-                client.player.networkHandler.sendChatCommand("party leave");
+                client.player.connection.sendChatCommand("party leave");
                 members.clear();
                 leaderName = null;
             }
-        }).dimensions(px + PAD + btnW + 4, footerY + PAD + 28, btnW, 20).build());
+        }).bounds(px + PAD + btnW + 4, footerY + PAD + 28, btnW, 20).build());
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("Refresh"), btn -> {
+        addDrawableChild(Button.builder(Component.literal("Refresh"), btn -> {
             if (client != null && client.player != null)
-                client.player.networkHandler.sendChatCommand("party list");
-        }).dimensions(px + pw - PAD - btnW, footerY + PAD + 28, btnW, 20).build());
+                client.player.connection.sendChatCommand("party list");
+        }).bounds(px + pw - PAD - btnW, footerY + PAD + 28, btnW, 20).build());
     }
 
     @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+    public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
         int px = px(), py = py();
         int pw = panelW(), ph = panelH();
         int footerY = py + ph - FOOTER_H;
@@ -138,23 +139,23 @@ public class PartyScreen extends Screen {
         context.fill(px, py + HEADER_H - 1, px + pw, py + HEADER_H, 0xFF000000 | ACCENT);
 
         String title = "\u2615  Party";
-        context.drawTextWithShadow(textRenderer, Text.literal(title),
+        context.drawString(textRenderer, Component.literal(title),
                 px + PAD, py + (HEADER_H - 9) / 2, 0xFF000000 | ACCENT);
 
         String countStr = members.size() + " member" + (members.size() != 1 ? "s" : "");
-        context.drawTextWithShadow(textRenderer, Text.literal(countStr),
-                px + pw - textRenderer.getWidth(countStr) - PAD,
+        context.drawString(textRenderer, Component.literal(countStr),
+                px + pw - textRenderer.width(countStr) - PAD,
                 py + (HEADER_H - 9) / 2, TEXT_DIM);
 
         // Member rows
         if (members.isEmpty()) {
-            context.drawTextWithShadow(textRenderer,
-                    Text.literal("Not in a party"),
-                    px + (pw - textRenderer.getWidth("Not in a party")) / 2,
+            context.drawString(textRenderer,
+                    Component.literal("Not in a party"),
+                    px + (pw - textRenderer.width("Not in a party")) / 2,
                     listY + 10, TEXT_DIM);
-            context.drawTextWithShadow(textRenderer,
-                    Text.literal("Press Create Party to start one"),
-                    px + (pw - textRenderer.getWidth("Press Create Party to start one")) / 2,
+            context.drawString(textRenderer,
+                    Component.literal("Press Create Party to start one"),
+                    px + (pw - textRenderer.width("Press Create Party to start one")) / 2,
                     listY + 24, 0xFF444444);
         } else {
             for (int i = 0; i < visibleRows && (i + scrollOffset) < members.size(); i++) {
@@ -179,11 +180,11 @@ public class PartyScreen extends Screen {
                 int nameX = headX + HEAD_SIZE + 6;
                 int nameY = rowY + (ROW_H - 9) / 2;
                 if (isLeader) {
-                    context.drawTextWithShadow(textRenderer, Text.literal("\u2605"),
+                    context.drawString(textRenderer, Component.literal("\u2605"),
                             nameX, nameY, 0xFF000000 | LEADER_GOLD);
-                    nameX += textRenderer.getWidth("\u2605") + 3;
+                    nameX += textRenderer.width("\u2605") + 3;
                 }
-                context.drawTextWithShadow(textRenderer, Text.literal(name),
+                context.drawString(textRenderer, Component.literal(name),
                         nameX, nameY,
                         isLeader ? (0xFF000000 | LEADER_GOLD) : 0xFFEEEEEE);
 
@@ -196,8 +197,8 @@ public class PartyScreen extends Screen {
                             kickHovered ? KICK_HOVER : KICK_BG);
                     context.fill(kickX, kickY, kickX + KICK_W, kickY + 1, 0x40FF8888);
                     String kickLabel = "Kick";
-                    context.drawTextWithShadow(textRenderer, Text.literal(kickLabel),
-                            kickX + (KICK_W - textRenderer.getWidth(kickLabel)) / 2,
+                    context.drawString(textRenderer, Component.literal(kickLabel),
+                            kickX + (KICK_W - textRenderer.width(kickLabel)) / 2,
                             kickY + (KICK_H - 8) / 2, 0xFFFFAAAA);
                 }
 
@@ -211,14 +212,14 @@ public class PartyScreen extends Screen {
         if (maxScroll > 0) {
             int end = Math.min(scrollOffset + visibleRows, members.size());
             String scrollStr = (scrollOffset + 1) + "\u2013" + end + " / " + members.size();
-            context.drawTextWithShadow(textRenderer, Text.literal(scrollStr),
-                    px + pw - textRenderer.getWidth(scrollStr) - PAD,
+            context.drawString(textRenderer, Component.literal(scrollStr),
+                    px + pw - textRenderer.width(scrollStr) - PAD,
                     footerY - 12, TEXT_DIM);
             if (scrollOffset > 0)
-                context.drawTextWithShadow(textRenderer, Text.literal("\u25b2"),
+                context.drawString(textRenderer, Component.literal("\u25b2"),
                         px + PAD, footerY - 12, TEXT_DIM);
             if (scrollOffset < maxScroll)
-                context.drawTextWithShadow(textRenderer, Text.literal("\u25bc"),
+                context.drawString(textRenderer, Component.literal("\u25bc"),
                         px + PAD + 12, footerY - 12, TEXT_DIM);
         }
 
@@ -228,33 +229,33 @@ public class PartyScreen extends Screen {
         super.render(context, mouseX, mouseY, delta);
     }
 
-    private void drawPlayerHead(DrawContext context, String playerName, int x, int y, int size) {
+    private void drawPlayerHead(GuiGraphics context, String playerName, int x, int y, int size) {
         Identifier skin = getSkinTexture(playerName);
         if (skin != null) {
             float scale = size / 8.0f;
-            context.getMatrices().pushMatrix();
-            context.getMatrices().translate((float) x, (float) y);
-            context.getMatrices().scale(scale, scale);
+            context.pose().pushPose();
+            context.pose().translate((float) x, (float) y);
+            context.pose().scale(scale, scale);
             context.drawTexture(RenderPipelines.GUI_TEXTURED, skin,
                     0, 0, 8.0f, 8.0f, 8, 8, 64, 64);
             context.drawTexture(RenderPipelines.GUI_TEXTURED, skin,
                     0, 0, 40.0f, 8.0f, 8, 8, 64, 64);
-            context.getMatrices().popMatrix();
+            context.pose().popPose();
         } else {
             int color = FALLBACK_COLORS[Math.abs(playerName.hashCode()) % FALLBACK_COLORS.length];
             context.fill(x, y, x + size, y + size, 0xFF000000 | color);
             String initial = playerName.substring(0, 1).toUpperCase();
-            context.drawTextWithShadow(textRenderer, Text.literal(initial),
-                    x + (size - textRenderer.getWidth(initial)) / 2,
+            context.drawString(textRenderer, Component.literal(initial),
+                    x + (size - textRenderer.width(initial)) / 2,
                     y + (size - 8) / 2, 0xFFFFFFFF);
         }
     }
 
     @Nullable
     private Identifier getSkinTexture(String playerName) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.getNetworkHandler() == null) return null;
-        for (PlayerListEntry entry : mc.getNetworkHandler().getPlayerList()) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.getConnection() == null) return null;
+        for (PlayerInfo entry : mc.getConnection().getOnlinePlayers()) {
             if (entry.getProfile().name().equalsIgnoreCase(playerName)) {
                 return entry.getSkinTextures().body().texturePath();
             }
@@ -263,7 +264,7 @@ public class PartyScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(Click click, boolean doubled) {
+    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
         if (isLocalLeader()) {
             int px = px(), py = py();
             int pw = panelW(), ph = panelH();
@@ -279,7 +280,7 @@ public class PartyScreen extends Screen {
                 if (click.x() >= kickX && click.x() < kickX + KICK_W
                         && click.y() >= kickY && click.y() < kickY + KICK_H) {
                     if (client != null && client.player != null) {
-                        client.player.networkHandler.sendChatCommand("partykick " + members.get(idx));
+                        client.player.connection.sendChatCommand("partykick " + members.get(idx));
                         members.remove(idx);
                     }
                     return true;
