@@ -5,16 +5,28 @@ import net.minecraft.world.level.block.entity.SkullBlockEntity;
 import com.mojang.authlib.properties.Property;
 import java.util.Base64;
 import java.util.Collection;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
 import java.util.Optional;
 import com.mojang.authlib.GameProfile;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ResolvableProfile;
 
 public class EssenceDetector {
+        private static final long EXPIRY_MS = 60000;
+
     public static volatile net.minecraft.core.BlockPos lastDetectedSkullPos = null;
     public static final Map<net.minecraft.core.BlockPos, Long> detectedSkulls = new ConcurrentHashMap<>();
+
+    private static final Map<net.minecraft.core.BlockPos, Long> firstDetected = new ConcurrentHashMap<>();
+
+    private static final Map<net.minecraft.core.BlockPos, String> skullOwners = new ConcurrentHashMap<>();
+
+    private static final Set<String> suppressedOwners = ConcurrentHashMap.newKeySet();
+
     public static boolean checkAndTrackEssenceSkull(SkullBlockEntity blockEntity, net.minecraft.core.BlockPos pos) {
         if (!CaffeineConfig.get().essenceHighlight.enabled) {
             return false;
@@ -22,10 +34,33 @@ public class EssenceDetector {
 
         boolean isEssence = isEssenceSkull(blockEntity);
         if (isEssence) {
+            String owner = ownerNameOf(blockEntity);
+            if (owner != null && suppressedOwners.contains(owner)) {
+                detectedSkulls.remove(pos);
+                skullOwners.remove(pos);
+                firstDetected.remove(pos);
+                return false;
+            }
+
             lastDetectedSkullPos = pos;
             detectedSkulls.put(pos, System.currentTimeMillis());
+            firstDetected.putIfAbsent(pos, System.currentTimeMillis());
+            skullOwners.put(pos, owner);
         }
         return isEssence;
+    }
+
+    public static void forgetSkull(net.minecraft.core.BlockPos pos) {
+        detectedSkulls.remove(pos);
+        skullOwners.remove(pos);
+        firstDetected.remove(pos);
+    }
+
+    private static String ownerNameOf(SkullBlockEntity blockEntity) {
+        ResolvableProfile resolvable = blockEntity.getOwnerProfile();
+        if (resolvable == null) return null;
+        GameProfile profile = resolvable.partialProfile();
+        return profile != null ? profile.name() : null;
     }
 
     private static int debugCount = 0;
@@ -208,10 +243,21 @@ public class EssenceDetector {
             return null;
         }
     }
+
     public static void cleanupOldSkulls() {
         long now = System.currentTimeMillis();
-        detectedSkulls.entrySet().removeIf(entry -> now - entry.getValue() > 60000);
+        detectedSkulls.keySet().removeIf(pos -> {
+            long first = firstDetected.getOrDefault(pos, now);
+            return now - first > EXPIRY_MS;
+        });
+        skullOwners.keySet().removeIf(pos -> !detectedSkulls.containsKey(pos));
+        firstDetected.keySet().removeIf(pos -> !detectedSkulls.containsKey(pos));
     }
+
+    public static void touch(net.minecraft.core.BlockPos pos, long now) {
+        detectedSkulls.computeIfPresent(pos, (k, v) -> now);
+    }
+
     public static Optional<net.minecraft.core.BlockPos> getLastDetectedSkullPos() {
         return Optional.ofNullable(lastDetectedSkullPos);
     }
@@ -220,10 +266,31 @@ public class EssenceDetector {
     }
     public static void clear() {
         detectedSkulls.clear();
+        skullOwners.clear();
+        firstDetected.clear();
+        suppressedOwners.clear();
         lastDetectedSkullPos = null;
     }
+
+    public static void removeUsed(String ownerName) {
+        if (ownerName == null) {
+            clear();
+            return;
+        }
+        suppressedOwners.add(ownerName);
+        detectedSkulls.entrySet().removeIf(e -> ownerName.equals(skullOwners.get(e.getKey())));
+        skullOwners.entrySet().removeIf(e -> ownerName.equals(e.getValue()));
+        firstDetected.keySet().removeIf(pos -> !detectedSkulls.containsKey(pos));
+    }
+
+    public static String skullOwnerNameOf(ItemStack stack) {
+        ResolvableProfile profile = stack.get(DataComponents.PROFILE);
+        return profile != null ? profile.name().orElse(null) : null;
+    }
+
     public static void onEssenceSkullDetected(net.minecraft.core.BlockPos pos) {
         lastDetectedSkullPos = pos;
         detectedSkulls.put(pos, System.currentTimeMillis());
+        firstDetected.putIfAbsent(pos, System.currentTimeMillis());
     }
 }

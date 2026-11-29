@@ -9,14 +9,19 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.caffeine.dungeons.config.CaffeineConfig;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.block.entity.SkullBlockEntity;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 public class EssenceHighlightRenderer {
@@ -24,29 +29,18 @@ public class EssenceHighlightRenderer {
     private static final int ESSENCE_COLOR = 0xFF5C3A6E;
     private static final float HALF_SIZE = 0.4f;
 
-    /** Half-thickness of each edge bar. Bar cross-section is 2x this. */
     private static final float EDGE_THICKNESS = 0.02f;
 
-    /**
-     * Solid position_color pipeline (same family as vanilla DEBUG_FILLED_BOX),
-     * with depth testing disabled so the boxes draw through walls.
-     *
-     * Why not lines anymore: rendertype_lines expands each segment into a
-     * camera-facing quad in the vertex shader; segments pointing at the
-     * camera collapse to zero width and segments crossing the near plane
-     * tear — so the wireframe vanished from certain angles. Real geometry
-     * (thin boxes) is angle-independent.
-     */
     private static final RenderPipeline ESSENCE_BOX_PIPELINE = RenderPipelines.register(
             RenderPipeline.builder(
-                            RenderPipelines.MATRICES_FOG_SNIPPET,   // matrices + fog uniforms
-                            RenderPipelines.GLOBALS_SNIPPET)        // shared globals uniform
+                            RenderPipelines.MATRICES_FOG_SNIPPET,
+                            RenderPipelines.GLOBALS_SNIPPET)
                     .withLocation(Identifier.fromNamespaceAndPath("dungeons", "essence_boxes"))
                     .withVertexShader("core/position_color")
                     .withFragmentShader("core/position_color")
                     .withBlend(BlendFunction.TRANSLUCENT)
-                    .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST) // <- the whole point
-                    .withCull(false) // show bars from inside the cube too
+                    .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+                    .withCull(false)
                     .withVertexFormat(DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS)
                     .build());
 
@@ -79,7 +73,26 @@ public class EssenceHighlightRenderer {
         PoseStack.Pose pose = matrices.last();
         VertexConsumer buffer = consumers.getBuffer(ESSENCE_BOX_TYPE);
 
+        ClientLevel level = Minecraft.getInstance().level;
+        List<BlockPos> dead = null;
+        if (level != null) {
+            for (BlockPos pos : skulls.keySet()) {
+                if (!(level.getBlockEntity(pos) instanceof SkullBlockEntity)) {
+                    if (dead == null) dead = new ArrayList<>();
+                    dead.add(pos);
+                }
+            }
+        }
+        if (dead != null) {
+            for (BlockPos pos : dead) {
+                EssenceDetector.forgetSkull(pos);
+            }
+        }
+
+        long now = System.currentTimeMillis();
         for (BlockPos pos : skulls.keySet()) {
+            if (dead != null && dead.contains(pos)) continue;
+            EssenceDetector.touch(pos, now);
             renderWireframeCube(buffer, pose, pos);
         }
 
@@ -106,9 +119,6 @@ public class EssenceHighlightRenderer {
                 {x - h, y + h, z + h},
         };
 
-        // Each edge of an axis-aligned cube is axis-aligned, so a thin box
-        // around it is trivial: pad both endpoints by t on every axis. The
-        // padding also makes bars overlap at corners, so joints look solid.
         for (int[] e : EDGES) {
             float[] a = c[e[0]];
             float[] b = c[e[1]];
@@ -120,18 +130,11 @@ public class EssenceHighlightRenderer {
             float maxY = Math.max(a[1], b[1]) + t;
             float maxZ = Math.max(a[2], b[2]) + t;
 
-            // 6 faces of the bar; culling is off, so winding is irrelevant.
-            // bottom (-Y)
             addQuad(buffer, pose, minX, minY, minZ, maxX, minY, minZ, maxX, minY, maxZ, minX, minY, maxZ);
-            // top (+Y)
             addQuad(buffer, pose, minX, maxY, minZ, maxX, maxY, minZ, maxX, maxY, maxZ, minX, maxY, maxZ);
-            // north (-Z)
             addQuad(buffer, pose, minX, minY, minZ, maxX, minY, minZ, maxX, maxY, minZ, minX, maxY, minZ);
-            // south (+Z)
             addQuad(buffer, pose, minX, minY, maxZ, maxX, minY, maxZ, maxX, maxY, maxZ, minX, maxY, maxZ);
-            // west (-X)
             addQuad(buffer, pose, minX, minY, minZ, minX, maxY, minZ, minX, maxY, maxZ, minX, minY, maxZ);
-            // east (+X)
             addQuad(buffer, pose, maxX, minY, minZ, maxX, maxY, minZ, maxX, maxY, maxZ, maxX, minY, maxZ);
         }
     }

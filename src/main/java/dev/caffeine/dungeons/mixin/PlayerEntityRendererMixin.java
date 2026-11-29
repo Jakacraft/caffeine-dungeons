@@ -20,6 +20,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class PlayerEntityRendererMixin {
 
     private static final float LABEL_LINE_HEIGHT = 9.0F * 1.15F * 0.025F;
+    private static final float SMALL_MODEL_SCALE = 0.5F;
+    private static final String SMALL_MODEL_PLAYER = "Jakacraft";
 
     @Inject(method = "submitNameTag", at = @At("TAIL"))
     private void renderTitle(AvatarRenderState state, PoseStack poseStack,
@@ -38,12 +40,25 @@ public class PlayerEntityRendererMixin {
         Component titleText = Component.literal(entry.titleText()).withColor(rgb);
 
         int lines = state.scoreText != null ? 2 : 1;
-
         poseStack.pushPose();
         poseStack.translate(0.0F, LABEL_LINE_HEIGHT * lines, 0.0F);
         collector.submitNameTag(poseStack, state.nameTagAttachment, 0, titleText,
                 !state.isDiscrete, state.lightCoords, state.distanceToCameraSq, cameraState);
         poseStack.popPose();
+    }
+    
+    @Inject(method = "scale", at = @At("HEAD"))
+    private void shrinkSmallPlayerModel(AvatarRenderState state, PoseStack poseStack, CallbackInfo ci) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        if (!(mc.level.getEntity(state.id) instanceof Player player)) return;
+
+        if (SMALL_MODEL_PLAYER.equals(player.getGameProfile().name())) {
+            poseStack.scale(SMALL_MODEL_SCALE, SMALL_MODEL_SCALE, SMALL_MODEL_SCALE);
+            if (state.nameTagAttachment != null) {
+                state.nameTagAttachment = state.nameTagAttachment.scale(SMALL_MODEL_SCALE);
+            }
+        }
     }
 
     private static int parseHex(String hex) {
