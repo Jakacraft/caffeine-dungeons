@@ -9,17 +9,13 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 import net.minecraft.client.gui.components.Tooltip;
+import net.fabricmc.loader.api.FabricLoader;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-/**
- * Config screen for Caffeine Dungeons.
- * Alien Isolation inspired dark UI with scanline effects and grid lines.
- * Plain black background with cyan/green accent colors.
- */
 public class ConfigScreen extends Screen {
 
     // UI Constants
@@ -35,12 +31,15 @@ public class ConfigScreen extends Screen {
     private static final int BTN_SMALL_W = 70;
     private static final int BTN_MED_W = 100;
     private static final int BTN_WIDE_W = 130;
+    private static final String VERSION = FabricLoader.getInstance()
+            .getModContainer("caffeine_dungeons")
+            .map(c -> "v" + c.getMetadata().getVersion().getFriendlyString().split("\\+")[0])
+            .orElse("v?");
 
     // Scrolling
     private double scrollY = 0;
     private double maxScroll = 0;
 
-    // Colors (ARGB) - Alien Isolation theme: dark greens/cyans on black
     private static final int BG_DARK = 0xFF0A0F0A;
     private static final int BG_PANEL = 0xFF0D140D;
     private static final int BG_SIDEBAR = 0xFF080F08;
@@ -69,7 +68,6 @@ public class ConfigScreen extends Screen {
     private int selectedPanel = 0;
     private long animStartTime = 0;
 
-    // Widget tracking for custom rendering
     private List<WidgetInfo> sidebarButtons = new ArrayList<>();
     private List<WidgetInfo> contentWidgets = new ArrayList<>();
     private WidgetInfo saveBtn, resetBtn, backBtn;
@@ -84,18 +82,15 @@ public class ConfigScreen extends Screen {
         super.init();
         if (animStartTime == 0) animStartTime = System.currentTimeMillis();
 
-        // Responsive dimensions
         int sidebarW = Math.clamp(width * 15 / 100, 140, 200);
         int contentXOffset = sidebarW + 20;
         int availContentW = width - contentXOffset - PANEL_PADDING;
         int contentW = Math.clamp(availContentW * 7 / 10, 280, 520);
 
         buildPanels();
-        // clearChildren() not available in 1.21.11 - widgets cleared by re-init
         sidebarButtons.clear();
         contentWidgets.clear();
 
-        // Build sidebar buttons - unified style like back button
         int startY = HEADER_HEIGHT + 16;
         for (int i = 0; i < panels.size(); i++) {
             final int index = i;
@@ -108,13 +103,11 @@ public class ConfigScreen extends Screen {
             sidebarButtons.add(new WidgetInfo(btn, index == selectedPanel, false));
         }
 
-        // Build content for selected panel
         if (!panels.isEmpty() && selectedPanel < panels.size()) {
             ConfigPanel currentPanel = panels.get(selectedPanel);
             buildContent(currentPanel, contentXOffset, HEADER_HEIGHT + 16, contentW);
         }
 
-        // Footer buttons - all unified style
         int footerY = height - FOOTER_HEIGHT;
         int centerX = contentXOffset + contentW / 2;
 
@@ -217,58 +210,33 @@ public class ConfigScreen extends Screen {
     public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
         long elapsed = System.currentTimeMillis() - animStartTime;
 
-        // Full screen black background
         context.fill(0, 0, width, height, BG_DARK);
-
-        // Subtle grid pattern
         drawGrid(context);
-
-        // Scanline effect
         drawScanlines(context, elapsed);
-
-        // Responsive sidebar width (15% of screen width, min 140, max 200)
         int sidebarW = Math.clamp(width * 15 / 100, 140, 200);
         int contentXOffset = sidebarW + 20;
-
-        // Sidebar background
         context.fill(0, 0, sidebarW + 10, height, BG_SIDEBAR);
         context.fill(sidebarW + 10, 0, sidebarW + 11, height, BORDER_DIM);
-
-        // Version label far right of screen (bottom)
-        String version = "v0.2.34";
+        String version = VERSION;
         int versionWidth = font.width(version);
         context.drawString(font, version, width - versionWidth - 15, height - 20, TEXT_DIM);
-
-        // Content panel background - responsive width (70% of remaining width)
         int contentX = contentXOffset - PANEL_PADDING;
         int contentY = HEADER_HEIGHT + 10;
         int availW = width - contentXOffset - PANEL_PADDING;
         int contentW = Math.clamp(availW * 7 / 10, 280, 520);
         int contentH = height - contentY - FOOTER_HEIGHT - 10;
         drawPanelBackground(context, contentX, contentY, contentW, contentH);
-
-        // Header bar
         drawHeader(context);
-
-        // Panel title
         if (!panels.isEmpty() && selectedPanel < panels.size()) {
             String title = panels.get(selectedPanel).title.getString();
             drawPanelTitle(context, title, contentX, HEADER_HEIGHT - 30);
         }
-
-        // Calculate content height and max scroll
         calculateMaxScroll(contentX, contentY, contentW, contentH);
-
-        // Update widget hover states (with scroll offset for content widgets)
         updateWidgetStates(mouseX, mouseY, contentX, contentY);
-
-        // Update content widget positions for scroll (so input works correctly)
         int scrollOffset = (int)scrollY;
         for (WidgetInfo wi : contentWidgets) {
             wi.widget.setY(wi.baseY - scrollOffset);
         }
-
-        // Render sidebar (no scroll)
         renderSidebarButtonsForeground(context, mouseX, mouseY);
 
         // Render content with scroll clipping
@@ -684,8 +652,10 @@ public class ConfigScreen extends Screen {
             EditBox tf = new EditBox(scr.font, x + lw + SPACING, y, w - lw - SPACING, ENTRY_HEIGHT, Component.translatable(key));
             tf.setValue(String.valueOf(g.get())); tf.setMaxLength(6);
             tf.setResponder(str -> {
-                try { int v = Math.max(min, Math.min(max, Integer.parseInt(str))); s.accept(v); tf.setValue(String.valueOf(v)); }
-                catch (NumberFormatException ignored) {}
+                try {
+                    int v = Integer.parseInt(str);
+                    if (v >= min && v <= max) s.accept(v);
+                } catch (NumberFormatException ignored) {}
             });
             scr.addRenderableWidget(tf);
             contentWidgets.add(new WidgetInfo(tf, false, false, y));

@@ -106,7 +106,7 @@ public final class VitalsHudRenderer {
 
         String text = VitalStat.format(stat.current) + "/" + VitalStat.format(stat.max);
         int textW = tr.width(text);
-        int textX = (MAIN_BAR_W - textW) / 2;
+        int textX = MAIN_BAR_W / 2;
         int textY = (MAIN_BAR_H - tr.lineHeight) / 2 + 1;
         context.drawCenteredString(tr, Component.literal(text), textX, textY, TEXT_COLOR);
 
@@ -129,7 +129,7 @@ public final class VitalsHudRenderer {
         String text = abbrev + " " + VitalStat.format(stat.current);
         int textW = tr.width(text);
         int scaledTextW = Math.round(textW * MINI_TEXT_SCALE);
-        int textX = (MINI_W - scaledTextW) / 2;
+        int textX = MINI_W / 2;
         int scaledTextH = Math.round(tr.lineHeight * MINI_TEXT_SCALE);
         int textY = (MINI_H - scaledTextH) / 2 + 1;
 

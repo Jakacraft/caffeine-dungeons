@@ -2,17 +2,15 @@ package dev.caffeine.dungeons.essence;
 
 import dev.caffeine.dungeons.config.CaffeineConfig;
 import net.minecraft.world.level.block.entity.SkullBlockEntity;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.phys.Vec3;
-
 import com.mojang.authlib.properties.Property;
 import java.util.Base64;
 import java.util.Collection;
-import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
 import java.util.Optional;
+import com.mojang.authlib.GameProfile;
+import net.minecraft.world.item.component.ResolvableProfile;
 
 public class EssenceDetector {
     public static volatile net.minecraft.core.BlockPos lastDetectedSkullPos = null;
@@ -26,49 +24,37 @@ public class EssenceDetector {
         if (isEssence) {
             lastDetectedSkullPos = pos;
             detectedSkulls.put(pos, System.currentTimeMillis());
-            System.out.println("[EssenceDetector] Essence skull detected at " + pos);
         }
         return isEssence;
     }
 
+    private static int debugCount = 0;
+
     public static boolean isEssenceSkull(SkullBlockEntity blockEntity) {
-        Object profileComponent = blockEntity.getOwnerProfile();
-        if (profileComponent == null) {
-            return false;
+        ResolvableProfile resolvable = blockEntity.getOwnerProfile();
+        if (resolvable == null) return false;
+
+        GameProfile profile = resolvable.partialProfile();
+        if (profile == null) return false;
+
+        CaffeineConfig.EssenceHighlight cfg = CaffeineConfig.get().essenceHighlight;
+
+        UUID skullUuid = profile.id();
+        if (skullUuid != null && CaffeineConfig.parseUuids(cfg.essenceUuids).contains(skullUuid)) {
+            return true;
         }
 
-        try {
-            Object profile = extractGameProfile(profileComponent);
-            if (profile == null) {
-                return false;
+        String configuredUrl = extractTextureUrlFromBase64(cfg.headTextureBase64);
+        if (configuredUrl == null) return false;
+        for (Property property : profile.properties().get("textures")) {
+            if (configuredUrl.equals(extractTextureUrlFromBase64(property.value()))) {
+                return true;
             }
-            UUID skullUuid = extractUuid(profile);
-            if (skullUuid != null) {
-                List<UUID> configuredUuids = CaffeineConfig.parseUuids(
-                    CaffeineConfig.get().essenceHighlight.essenceUuids
-                );
-                if (configuredUuids.contains(skullUuid)) {
-                    return true;
-                }
-            }
-            String textureUrl = extractTextureUrl(profile);
-            if (textureUrl != null) {
-                String configuredUrl = extractTextureUrlFromBase64(
-                    CaffeineConfig.get().essenceHighlight.headTextureBase64
-                );
-                if (textureUrl.equals(configuredUrl)) {
-                    return true;
-                }
-            }
-            return false;
-        } catch (Exception e) {
-            e.printStackTrace();
-            return false;
         }
+        return false;
     }
 
     private static Object extractGameProfile(Object profileComponent) {
-        // Try all declared fields
         for (java.lang.reflect.Field f : profileComponent.getClass().getDeclaredFields()) {
             f.setAccessible(true);
             try {

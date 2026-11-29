@@ -229,7 +229,6 @@ public class CaffeineDungeons implements ClientModInitializer {
     private void onWorldRender(WorldRenderContext context) {
         if (CaffeineConfig.get().essenceHighlight.enabled && !EssenceDetector.getDetectedSkulls().isEmpty()) {
             try {
-                System.out.println("[CaffeineDungeons] >>> Calling render, skulls: " + EssenceDetector.getDetectedSkulls().size());
                 EssenceHighlightRenderer.render(context);
             } catch (Exception e) {
                 System.err.println("[CaffeineDungeons] Context error: " + e.getMessage());

@@ -5,6 +5,7 @@ import dev.caffeine.dungeons.screen.PartyChatListener;
 import dev.caffeine.dungeons.screen.PartyScreen;
 import dev.caffeine.dungeons.tooltip.TooltipScreenshot;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.ChatScreen;
@@ -48,6 +49,7 @@ public class ScreenMixin {
         KeyMapping partyBinding = CaffeineDungeons.getPartyScreenKey();
         if (partyBinding != null && partyBinding.matches(keyEvent)) {
             if (client.screen instanceof ChatScreen) return;
+            if (((Screen) (Object) this).getFocused() instanceof EditBox) return;
             PartyScreen screen = new PartyScreen();
             PartyChatListener.INSTANCE.setActiveScreen(screen);
             client.setScreen(screen);

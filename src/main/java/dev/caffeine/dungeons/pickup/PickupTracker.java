@@ -104,12 +104,12 @@ public final class PickupTracker {
         if (active.size() >= MAX_VISIBLE) {
             active.remove(0);
         }
-        int color = RarityUtil.getRarityColor(stack); // TODO: match actual RarityUtil method name/signature
+        int color = RarityUtil.getRarityColor(stack);
         active.add(new PickupEntry(key, stack.copyWithCount(1), color, diff, now));
     }
 
     private boolean passesTypeFilter(ItemStack stack) {
-        if (containsTag(stack.getFrame().getStringUUID())) return true;
+        if (containsTag(stack.getHoverName().getString())) return true;
         var lore = stack.get(DataComponents.LORE);
         if (lore != null) {
             for (Component line : lore.lines()) {

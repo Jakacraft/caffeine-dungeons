@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class InGameHudMixin {
 
     @Inject(
-            method = "renderHotbarItem",
+            method = "renderSlot",
             at = @At("HEAD")
     )
     private void onRenderHotbarItemPre(GuiGraphics context, int x, int y,

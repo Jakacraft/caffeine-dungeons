@@ -25,8 +25,8 @@ public class HandledScreenMixin {
     private static boolean accessoryHudMouseWasDown = false;
     private static boolean petHudMouseWasDown = false;
 
-    @Unique
-    private void onDrawSlot(GuiGraphics context, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
+    @Inject(method = "renderSlot", at = @At("HEAD"))
+    private void onRenderSlot(GuiGraphics context, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
         RarityHudRenderer.renderSlotIndicator(context, slot.x, slot.y, slot.getItem());
     }
 

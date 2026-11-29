@@ -113,11 +113,11 @@ public final class PickupHudRenderer {
             int countX = -countW;
             int iconX = countX - ICON_GAP - ICON_SIZE;
             int iconY = top + (rowH - ICON_SIZE) / 2;
-            int nameX = iconX - ICON_GAP - nameW;
+            int nameX = iconX - ICON_GAP - nameW - 2;
 
-            context.drawCenteredString(textRenderer, Component.literal(rawName), nameX, textY, nameColor);
+            context.drawString(textRenderer, Component.literal(rawName), nameX, textY, nameColor);
             context.renderItem(entry.displayStack, iconX, iconY);
-            context.drawCenteredString(textRenderer, Component.literal(countText), countX, textY, countColor);
+            context.drawString(textRenderer, Component.literal(countText), countX, textY, countColor);
             return;
         }
 
@@ -149,15 +149,15 @@ public final class PickupHudRenderer {
         fillArrowSegment(context, -iconSegW, 0, top, rowH, ARROW_POINT_ICON, CAP_RADIUS, iconBg);
 
         int textY = top + (rowH - textRenderer.lineHeight + 2) / 2;
-        int nameX = nameLeft + LEFT_MARGIN - 8;
-        context.drawCenteredString(textRenderer, Component.literal(name), nameX, textY, textColor);
+        int nameX = nameLeft + LEFT_MARGIN - 2;
+        context.drawString(textRenderer, Component.literal(name), nameX, textY, textColor);
 
         int iconX = -iconSegW + ICON_GAP;
         int iconY = top + (rowH - ICON_SIZE) / 2;
         context.renderItem(entry.displayStack, iconX, iconY);
 
         int countX = -END_MARGIN - countW;
-        context.drawCenteredString(textRenderer, Component.literal(countText), countX, textY, countColor);
+        context.drawString(textRenderer, Component.literal(countText), countX, textY, countColor);
     }
 
     private static String truncate(Font textRenderer, String name, int maxWidth) {

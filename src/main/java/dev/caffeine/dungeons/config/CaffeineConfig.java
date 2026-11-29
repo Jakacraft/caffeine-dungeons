@@ -13,11 +13,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Simple configuration for Caffeine Dungeons Mod.
- * Replaces DungeonConfig with a lightweight custom solution.
- * Uses Gson for JSON persistence.
- */
 public class CaffeineConfig {
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();

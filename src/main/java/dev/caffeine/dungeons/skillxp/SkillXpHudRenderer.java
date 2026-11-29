@@ -93,13 +93,12 @@ public final class SkillXpHudRenderer {
         String numbersText = format(entry.current) + " / " + format(entry.max);
 
         int nameGainY = 0;
-        context.drawCenteredString(tr, Component.literal(name), 0, nameGainY, (NAME_COLOR & 0x00FFFFFF) | a);
+        context.drawCenteredString(tr, Component.literal(name), VBAR_W / 2, nameGainY, (NAME_COLOR & 0x00FFFFFF) | a);
         int gainW = tr.width(gainText);
-        context.drawCenteredString(tr, Component.literal(gainText), VBAR_W - gainW, nameGainY, (GAIN_COLOR & 0x00FFFFFF) | a);
+        context.drawString(tr, Component.literal(gainText), VBAR_W - gainW, nameGainY, (GAIN_COLOR & 0x00FFFFFF) | a);
 
         int numY = nameGainY + 9 + VROW_GAP;
-        int numW = tr.width(numbersText);
-        context.drawCenteredString(tr, Component.literal(numbersText), (VBAR_W - numW) / 2, numY, (VBAR_FILL & 0x00FFFFFF) | a);
+        context.drawCenteredString(tr, Component.literal(numbersText), VBAR_W / 2, numY, (VBAR_FILL & 0x00FFFFFF) | a);
 
         int barY = numY + 9 + VROW_GAP;
         int tint = a | 0x00FFFFFF;
@@ -130,9 +129,9 @@ public final class SkillXpHudRenderer {
         context.fill(0, 0, PANEL_TOTAL_W, PANEL_TOTAL_H, (BG_COLOR & 0x00FFFFFF) | a);
 
         int nameY = PANEL_PAD;
-        context.drawCenteredString(tr, Component.literal(name), PANEL_PAD, nameY, (NAME_COLOR & 0x00FFFFFF) | a);
+        context.drawString(tr, Component.literal(name), PANEL_PAD, nameY, (NAME_COLOR & 0x00FFFFFF) | a);
         int gainW = tr.width(gainText);
-        context.drawCenteredString(tr, Component.literal(gainText), PANEL_TOTAL_W - PANEL_PAD - gainW, nameY, (GAIN_COLOR & 0x00FFFFFF) | a);
+        context.drawString(tr, Component.literal(gainText), PANEL_TOTAL_W - PANEL_PAD - gainW, nameY, (GAIN_COLOR & 0x00FFFFFF) | a);
 
         int barX = PANEL_PAD;
         int barY = nameY + 9 + ROW_GAP;
@@ -147,8 +146,7 @@ public final class SkillXpHudRenderer {
         }
 
         int numY = barY + BAR_H + ROW_GAP;
-        int numW = tr.width(numbersText);
-        context.drawCenteredString(tr, Component.literal(numbersText), (PANEL_TOTAL_W - numW) / 2, numY, (NUMBERS_COLOR & 0x00FFFFFF) | a);
+        context.drawCenteredString(tr, Component.literal(numbersText), PANEL_TOTAL_W / 2, numY, (NUMBERS_COLOR & 0x00FFFFFF) | a);
     }
 
     private static String format(long n) {

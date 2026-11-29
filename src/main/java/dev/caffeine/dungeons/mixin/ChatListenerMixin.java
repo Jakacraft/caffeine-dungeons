@@ -14,14 +14,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ClientPacketListener.class)
 public class ChatListenerMixin {
 
-    @Inject(method = "onSystemChat", at = @At("HEAD"))
+    @Inject(method = "handleSystemChat", at = @At("HEAD"))
     private void onSystemChat(ClientboundSystemChatPacket packet, CallbackInfo ci) {
         String text = packet.content().getString();
         PartyChatListener.INSTANCE.onChatMessage(text);
         PetChatListener.INSTANCE.onChatMessage(text);
     }
 
-    @Inject(method = "onPlayerChat", at = @At("HEAD"))
+    @Inject(method = "handlePlayerChat", at = @At("HEAD"))
     private void onPlayerChat(ClientboundPlayerChatPacket packet, CallbackInfo ci) {
         String text = "";
         try {
