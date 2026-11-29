@@ -41,7 +41,7 @@ public final class VitalsHudRenderer {
     public static void render(GuiGraphics context) {
         Minecraft client = Minecraft.getInstance();
         if (client.player == null) return;
-        if (client.currentScreen != null && !(client.currentScreen instanceof Screen)) return;
+        if (client.screen != null && !(client.screen instanceof Screen)) return;
 
         VitalStat health = VitalsTracker.INSTANCE.getHealth();
         VitalStat mana = VitalsTracker.INSTANCE.getMana();
@@ -51,7 +51,7 @@ public final class VitalsHudRenderer {
         VitalStat defense = VitalsTracker.INSTANCE.get("defense");
         VitalStat speed = VitalsTracker.INSTANCE.get("speed");
 
-        int screenW = client.getWindow().getScaledWidth();
+        int screenW = client.getWindow().getGuiScaledWidth();
         int screenH = client.getWindow().getGuiScaledHeight();
         int centerX = screenW / 2;
 
@@ -89,7 +89,7 @@ public final class VitalsHudRenderer {
         GuiEditManager.register(label, pos, MAIN_BAR_W, MAIN_BAR_H);
 
         var matrices = context.pose();
-        matrices.push();
+        matrices.pushMatrix();
         matrices.translate(baseX, baseY);
         matrices.scale(pos.scale, pos.scale);
 
@@ -107,10 +107,10 @@ public final class VitalsHudRenderer {
         String text = VitalStat.format(stat.current) + "/" + VitalStat.format(stat.max);
         int textW = tr.width(text);
         int textX = (MAIN_BAR_W - textW) / 2;
-        int textY = (MAIN_BAR_H - tr.fontHeight) / 2 + 1;
-        context.drawText(tr, Component.literal(text), textX, textY, TEXT_COLOR, true);
+        int textY = (MAIN_BAR_H - tr.lineHeight) / 2 + 1;
+        context.drawCenteredString(tr, Component.literal(text), textX, textY, TEXT_COLOR);
 
-        matrices.pop();
+        matrices.popMatrix();
     }
 
     private static void renderMiniChip(GuiGraphics context, Font tr, String label, HudPosition pos,
@@ -120,7 +120,7 @@ public final class VitalsHudRenderer {
         GuiEditManager.register(label, pos, MINI_W, MINI_H);
 
         var matrices = context.pose();
-        matrices.push();
+        matrices.pushMatrix();
         matrices.translate(baseX, baseY);
         matrices.scale(pos.scale, pos.scale);
 
@@ -130,16 +130,16 @@ public final class VitalsHudRenderer {
         int textW = tr.width(text);
         int scaledTextW = Math.round(textW * MINI_TEXT_SCALE);
         int textX = (MINI_W - scaledTextW) / 2;
-        int scaledTextH = Math.round(tr.fontHeight * MINI_TEXT_SCALE);
+        int scaledTextH = Math.round(tr.lineHeight * MINI_TEXT_SCALE);
         int textY = (MINI_H - scaledTextH) / 2 + 1;
 
-        matrices.push();
+        matrices.pushMatrix();
         matrices.translate(textX, textY);
         matrices.scale(MINI_TEXT_SCALE, MINI_TEXT_SCALE);
-        context.drawText(tr, Component.literal(text), 0, 0, TEXT_COLOR, true);
-        matrices.pop();
+        context.drawCenteredString(tr, Component.literal(text), 0, 0, TEXT_COLOR);
+        matrices.popMatrix();
 
-        matrices.pop();
+        matrices.popMatrix();
     }
 
     private static void fillCapsuleOutlined(GuiGraphics context, int left, int right, int top, int height, int radius,

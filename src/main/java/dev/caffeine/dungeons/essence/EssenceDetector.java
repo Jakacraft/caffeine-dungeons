@@ -32,7 +32,7 @@ public class EssenceDetector {
     }
 
     public static boolean isEssenceSkull(SkullBlockEntity blockEntity) {
-        Object profileComponent = blockEntity.getOwner();
+        Object profileComponent = blockEntity.getOwnerProfile();
         if (profileComponent == null) {
             return false;
         }

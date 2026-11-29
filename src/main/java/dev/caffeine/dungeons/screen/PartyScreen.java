@@ -1,7 +1,6 @@
 package dev.caffeine.dungeons.screen;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.GuiGraphics;
@@ -12,6 +11,7 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
+import org.joml.Matrix3x2fStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -88,34 +88,34 @@ public class PartyScreen extends Screen {
                 px + PAD, footerY + PAD,
                 pw - PAD * 2 - 56, 20,
                 Component.literal("Username"));
-        usernameField.setPlaceholder(Component.literal("Player name..."));
+        usernameField.setHint(Component.literal("Player name..."));
         usernameField.setMaxLength(32);
-        addDrawableChild(usernameField);
+        addRenderableWidget(usernameField);
 
-        addDrawableChild(Button.builder(Component.literal("Invite"), btn -> {
+        addRenderableWidget(Button.builder(Component.literal("Invite"), btn -> {
             String name = usernameField.getValue().trim();
-            if (!name.isEmpty() && client != null && client.player != null) {
-                client.player.connection.sendChatCommand("party " + name);
+            if (!name.isEmpty() && minecraft != null && minecraft.player != null) {
+                minecraft.player.connection.sendCommand("party " + name);
                 usernameField.setValue("");
             }
         }).bounds(px + pw - 52, footerY + PAD - 1, 44, 22).build());
 
-        addDrawableChild(Button.builder(Component.literal("Create Party"), btn -> {
-            if (client != null && client.player != null)
-                client.player.connection.sendChatCommand("party create");
+        addRenderableWidget(Button.builder(Component.literal("Create Party"), btn -> {
+            if (minecraft != null && minecraft.player != null)
+                minecraft.player.connection.sendCommand("party create");
         }).bounds(px + PAD, footerY + PAD + 28, btnW, 20).build());
 
-        addDrawableChild(Button.builder(Component.literal("Leave Party"), btn -> {
-            if (client != null && client.player != null) {
-                client.player.connection.sendChatCommand("party leave");
+        addRenderableWidget(Button.builder(Component.literal("Leave Party"), btn -> {
+            if (minecraft != null && minecraft.player != null) {
+                minecraft.player.connection.sendCommand("party leave");
                 members.clear();
                 leaderName = null;
             }
         }).bounds(px + PAD + btnW + 4, footerY + PAD + 28, btnW, 20).build());
 
-        addDrawableChild(Button.builder(Component.literal("Refresh"), btn -> {
-            if (client != null && client.player != null)
-                client.player.connection.sendChatCommand("party list");
+        addRenderableWidget(Button.builder(Component.literal("Refresh"), btn -> {
+            if (minecraft != null && minecraft.player != null)
+                minecraft.player.connection.sendCommand("party list");
         }).bounds(px + pw - PAD - btnW, footerY + PAD + 28, btnW, 20).build());
     }
 
@@ -139,23 +139,23 @@ public class PartyScreen extends Screen {
         context.fill(px, py + HEADER_H - 1, px + pw, py + HEADER_H, 0xFF000000 | ACCENT);
 
         String title = "\u2615  Party";
-        context.drawString(textRenderer, Component.literal(title),
+        context.drawString(font, Component.literal(title),
                 px + PAD, py + (HEADER_H - 9) / 2, 0xFF000000 | ACCENT);
 
         String countStr = members.size() + " member" + (members.size() != 1 ? "s" : "");
-        context.drawString(textRenderer, Component.literal(countStr),
-                px + pw - textRenderer.width(countStr) - PAD,
+        context.drawString(font, Component.literal(countStr),
+                px + pw - font.width(countStr) - PAD,
                 py + (HEADER_H - 9) / 2, TEXT_DIM);
 
         // Member rows
         if (members.isEmpty()) {
-            context.drawString(textRenderer,
+            context.drawString(font,
                     Component.literal("Not in a party"),
-                    px + (pw - textRenderer.width("Not in a party")) / 2,
+                    px + (pw - font.width("Not in a party")) / 2,
                     listY + 10, TEXT_DIM);
-            context.drawString(textRenderer,
+            context.drawString(font,
                     Component.literal("Press Create Party to start one"),
-                    px + (pw - textRenderer.width("Press Create Party to start one")) / 2,
+                    px + (pw - font.width("Press Create Party to start one")) / 2,
                     listY + 24, 0xFF444444);
         } else {
             for (int i = 0; i < visibleRows && (i + scrollOffset) < members.size(); i++) {
@@ -180,11 +180,11 @@ public class PartyScreen extends Screen {
                 int nameX = headX + HEAD_SIZE + 6;
                 int nameY = rowY + (ROW_H - 9) / 2;
                 if (isLeader) {
-                    context.drawString(textRenderer, Component.literal("\u2605"),
+                    context.drawString(font, Component.literal("\u2605"),
                             nameX, nameY, 0xFF000000 | LEADER_GOLD);
-                    nameX += textRenderer.width("\u2605") + 3;
+                    nameX += font.width("\u2605") + 3;
                 }
-                context.drawString(textRenderer, Component.literal(name),
+                context.drawString(font, Component.literal(name),
                         nameX, nameY,
                         isLeader ? (0xFF000000 | LEADER_GOLD) : 0xFFEEEEEE);
 
@@ -197,8 +197,8 @@ public class PartyScreen extends Screen {
                             kickHovered ? KICK_HOVER : KICK_BG);
                     context.fill(kickX, kickY, kickX + KICK_W, kickY + 1, 0x40FF8888);
                     String kickLabel = "Kick";
-                    context.drawString(textRenderer, Component.literal(kickLabel),
-                            kickX + (KICK_W - textRenderer.width(kickLabel)) / 2,
+                    context.drawString(font, Component.literal(kickLabel),
+                            kickX + (KICK_W - font.width(kickLabel)) / 2,
                             kickY + (KICK_H - 8) / 2, 0xFFFFAAAA);
                 }
 
@@ -212,14 +212,14 @@ public class PartyScreen extends Screen {
         if (maxScroll > 0) {
             int end = Math.min(scrollOffset + visibleRows, members.size());
             String scrollStr = (scrollOffset + 1) + "\u2013" + end + " / " + members.size();
-            context.drawString(textRenderer, Component.literal(scrollStr),
-                    px + pw - textRenderer.width(scrollStr) - PAD,
+            context.drawString(font, Component.literal(scrollStr),
+                    px + pw - font.width(scrollStr) - PAD,
                     footerY - 12, TEXT_DIM);
             if (scrollOffset > 0)
-                context.drawString(textRenderer, Component.literal("\u25b2"),
+                context.drawString(font, Component.literal("\u25b2"),
                         px + PAD, footerY - 12, TEXT_DIM);
             if (scrollOffset < maxScroll)
-                context.drawString(textRenderer, Component.literal("\u25bc"),
+                context.drawString(font, Component.literal("\u25bc"),
                         px + PAD + 12, footerY - 12, TEXT_DIM);
         }
 
@@ -233,20 +233,20 @@ public class PartyScreen extends Screen {
         Identifier skin = getSkinTexture(playerName);
         if (skin != null) {
             float scale = size / 8.0f;
-            context.pose().pushPose();
+            context.pose().pushMatrix();
             context.pose().translate((float) x, (float) y);
             context.pose().scale(scale, scale);
-            context.drawTexture(RenderPipelines.GUI_TEXTURED, skin,
+            context.blit(RenderPipelines.GUI_TEXTURED, skin,
                     0, 0, 8.0f, 8.0f, 8, 8, 64, 64);
-            context.drawTexture(RenderPipelines.GUI_TEXTURED, skin,
+            context.blit(RenderPipelines.GUI_TEXTURED, skin,
                     0, 0, 40.0f, 8.0f, 8, 8, 64, 64);
-            context.pose().popPose();
+            context.pose().popMatrix();
         } else {
             int color = FALLBACK_COLORS[Math.abs(playerName.hashCode()) % FALLBACK_COLORS.length];
             context.fill(x, y, x + size, y + size, 0xFF000000 | color);
             String initial = playerName.substring(0, 1).toUpperCase();
-            context.drawString(textRenderer, Component.literal(initial),
-                    x + (size - textRenderer.width(initial)) / 2,
+            context.drawString(font, Component.literal(initial),
+                    x + (size - font.width(initial)) / 2,
                     y + (size - 8) / 2, 0xFFFFFFFF);
         }
     }
@@ -257,7 +257,7 @@ public class PartyScreen extends Screen {
         if (mc.getConnection() == null) return null;
         for (PlayerInfo entry : mc.getConnection().getOnlinePlayers()) {
             if (entry.getProfile().name().equalsIgnoreCase(playerName)) {
-                return entry.getSkinTextures().body().texturePath();
+                return entry.getSkin().body().texturePath();
             }
         }
         return null;
@@ -279,8 +279,8 @@ public class PartyScreen extends Screen {
                 int kickY = rowY + (ROW_H - KICK_H) / 2;
                 if (click.x() >= kickX && click.x() < kickX + KICK_W
                         && click.y() >= kickY && click.y() < kickY + KICK_H) {
-                    if (client != null && client.player != null) {
-                        client.player.connection.sendChatCommand("partykick " + members.get(idx));
+                    if (minecraft.player != null) {
+                        minecraft.player.connection.sendCommand("party kick " + members.get(idx));
                         members.remove(idx);
                     }
                     return true;
@@ -297,6 +297,5 @@ public class PartyScreen extends Screen {
         return true;
     }
 
-    @Override
     public boolean shouldPause() { return false; }
 }

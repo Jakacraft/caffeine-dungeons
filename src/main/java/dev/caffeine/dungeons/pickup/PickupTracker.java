@@ -149,7 +149,7 @@ public final class PickupTracker {
     }
 
     private String groupKey(ItemStack stack) {
-        String id = Registries.ITEM.getId(stack.getItem()).toString();
+        String id = Registries.ITEM.getClass().toString();
         String name = stack.getHoverName().getString();
         return id + "|" + name;
     }

@@ -38,7 +38,7 @@ public class PetDisplayHudRenderer {
         Font tr    = mc.font;
         HudPosition pos    = CaffeineConfig.petDisplayHudPos();
 
-        int screenW = mc.getWindow().getScaledWidth();
+        int screenW = mc.getWindow().getGuiScaledWidth();
         pos.getX(screenW / 2 - MIN_W / 2);
         pos.getY(4);
 
@@ -71,7 +71,7 @@ public class PetDisplayHudRenderer {
         GuiEditManager.register(LABEL, pos, panelW, panelH);
 
         var matrices = context.pose();
-        matrices.push();
+        matrices.pushMatrix();
         matrices.translate(pos.x, pos.y);
         matrices.scale(pos.scale, pos.scale);
 
@@ -87,18 +87,18 @@ public class PetDisplayHudRenderer {
             drawProgressRing(context, cx, cy, sel.rarity().argb(), sel.progressPercent());
         }
 
-        context.drawItem(sel.iconStack(), iconX, iconY);
+        context.renderItem(sel.iconStack(), iconX, iconY);
 
         int textX = PADDING + iconAreaSize + GAP;
         int textBlockY = (panelH - LINE_H * 2) / 2;
         context.drawString(tr, displayName, textX, textBlockY, sel.rarity().argb());
 
         int levelColor = sel.level() >= sel.maxLevel()
-                ? ChromaUtil.getColor(mc.player != null ? mc.player.getUuid() : CHROMA_PHASE_FALLBACK)
+                ? ChromaUtil.getColor(mc.player != null ? mc.player.getUUID() : CHROMA_PHASE_FALLBACK)
                 : LEVEL_COL;
         context.drawString(tr, levelText, textX, textBlockY + LINE_H, levelColor);
 
-        matrices.pop();
+        matrices.popMatrix();
     }
 
     private static void renderText(GuiGraphics context, Font tr, Minecraft mc,
@@ -111,12 +111,12 @@ public class PetDisplayHudRenderer {
         GuiEditManager.register(LABEL, pos, panelW, panelH);
 
         var matrices = context.pose();
-        matrices.push();
+        matrices.pushMatrix();
         matrices.translate(pos.x, pos.y);
         matrices.scale(pos.scale, pos.scale);
 
         int iconY = (panelH - ICON_SIZE) / 2;
-        context.drawItem(sel.iconStack(), 0, iconY);
+        context.renderItem(sel.iconStack(), 0, iconY);
 
         int textX = ICON_SIZE + GAP;
         int textBlockY = (panelH - LINE_H * 2) / 2;
@@ -124,11 +124,11 @@ public class PetDisplayHudRenderer {
 
         String levelText = "Lvl. " + sel.level() + " (" + sel.progressPercent() + "%)";
         int levelColor = sel.level() >= sel.maxLevel()
-                ? ChromaUtil.getColor(mc.player != null ? mc.player.getUuid() : CHROMA_PHASE_FALLBACK)
+                ? ChromaUtil.getColor(mc.player != null ? mc.player.getUUID() : CHROMA_PHASE_FALLBACK)
                 : LEVEL_COL;
         context.drawString(tr, levelText, textX, textBlockY + LINE_H, levelColor);
 
-        matrices.pop();
+        matrices.popMatrix();
     }
 
     private static void drawProgressRing(GuiGraphics context, int cx, int cy, int color, int percent) {

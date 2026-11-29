@@ -41,7 +41,7 @@ public class TitleScreen extends Screen {
 
     private UUID ownUuid() {
         Minecraft mc = Minecraft.getInstance();
-        return mc.player != null ? mc.player.getUuid() : null;
+        return mc.player != null ? mc.player.getUUID() : null;
     }
 
     @Override
@@ -54,12 +54,12 @@ public class TitleScreen extends Screen {
     private int rowCount() { return granted.size() + 1; } // +1 for "None"
 
     private int panelW() {
-        int maxTextW = textRenderer.width("None");
+        int maxTextW = font.width("None");
         for (TitleEntry entry : granted) {
-            maxTextW = Math.max(maxTextW, textRenderer.width(entry.titleText()));
+            maxTextW = Math.max(maxTextW, font.width(entry.titleText()));
         }
         String header = "\u2615  Titles";
-        maxTextW = Math.max(maxTextW, textRenderer.width(header) + textRenderer.width("99 unlocked") + 20);
+        maxTextW = Math.max(maxTextW, font.width(header) + font.width("99 unlocked") + 20);
         return Math.max(MIN_PANEL_W, Math.min((int) (width * 0.6), maxTextW + PAD * 2 + 16));
     }
 
@@ -98,12 +98,12 @@ public class TitleScreen extends Screen {
         context.fill(px, py + HEADER_H - 1, px + pw, py + HEADER_H, ACCENT_ARGB);
 
         String title = "\u2615  Titles";
-        context.drawString(textRenderer, Component.literal(title),
+        context.drawString(font, Component.literal(title),
                 px + PAD, py + (HEADER_H - 9) / 2, ACCENT_ARGB);
 
         String countStr = granted.size() + " unlocked";
-        context.drawString(textRenderer, Component.literal(countStr),
-                px + pw - textRenderer.width(countStr) - PAD,
+        context.drawString(font, Component.literal(countStr),
+                px + pw - font.width(countStr) - PAD,
                 py + (HEADER_H - 9) / 2, TEXT_DIM);
 
         // Rows
@@ -125,18 +125,18 @@ public class TitleScreen extends Screen {
             int textY = rowY + (ROW_H - 9) / 2;
 
             if (isActive) {
-                context.drawString(textRenderer, Component.literal("\u2713"), textX, textY, ACCENT_ARGB);
-                textX += textRenderer.width("\u2713 ");
+                context.drawString(font, Component.literal("\u2713"), textX, textY, ACCENT_ARGB);
+                textX += font.width("\u2713 ");
             }
 
             if (idx == 0) {
-                context.drawString(textRenderer, Component.literal("None"), textX, textY, TEXT_DIM);
+                context.drawString(font, Component.literal("None"), textX, textY, TEXT_DIM);
             } else {
                 TitleEntry entry = granted.get(idx - 1);
                 int rgb = entry.isChroma()
                         ? (uuid != null ? ChromaUtil.getColor(uuid) : 0xFFFFFF)
                         : parseHex(entry.colorHex()) & 0x00FFFFFF;
-                context.drawString(textRenderer, Component.literal(entry.titleText()),
+                context.drawString(font, Component.literal(entry.titleText()),
                         textX, textY, 0xFF000000 | rgb);
             }
 
@@ -146,16 +146,16 @@ public class TitleScreen extends Screen {
 
         if (granted.isEmpty()) {
             String msg = "You have no titles yet";
-            context.drawString(textRenderer, Component.literal(msg),
-                    px + (pw - textRenderer.width(msg)) / 2,
+            context.drawString(font, Component.literal(msg),
+                    px + (pw - font.width(msg)) / 2,
                     listY + ROW_H + 4, TEXT_DIM);
         }
 
         if (maxScroll > 0) {
             int end = Math.min(scrollOffset + visibleRows, rowCount());
             String scrollStr = (scrollOffset + 1) + "\u2013" + end + " / " + rowCount();
-            context.drawString(textRenderer, Component.literal(scrollStr),
-                    px + pw - textRenderer.width(scrollStr) - PAD,
+            context.drawString(font, Component.literal(scrollStr),
+                    px + pw - font.width(scrollStr) - PAD,
                     py + ph - 12, TEXT_DIM);
         }
 
@@ -195,9 +195,6 @@ public class TitleScreen extends Screen {
         scrollOffset = (int) Math.max(0, Math.min(maxScroll, scrollOffset - v));
         return true;
     }
-
-    @Override
-    public boolean shouldPause() { return false; }
 
     private static int parseHex(String hex) {
         try {

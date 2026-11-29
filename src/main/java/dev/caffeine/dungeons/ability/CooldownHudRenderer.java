@@ -22,7 +22,7 @@ public class CooldownHudRenderer {
     private static final int BAR_H     = 3;
     private static final long SLIDE_MS = 180;
 
-    public static void render(GuiGraphics context) throws CloneNotSupportedException {
+    public static void render(GuiGraphics context) {
         Minecraft client = Minecraft.getInstance();
         if (client.player == null || client.screen != null) return;
 
@@ -57,7 +57,7 @@ public class CooldownHudRenderer {
             renderPanels(context, entries, tr, now, rightSide);
         }
 
-        matrices.clone();
+        matrices.popMatrix();
     }
 
     private static void renderPanels(GuiGraphics context, List<CooldownEntry> entries,

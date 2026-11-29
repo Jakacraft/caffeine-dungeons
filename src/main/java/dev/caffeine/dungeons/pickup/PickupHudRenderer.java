@@ -95,7 +95,7 @@ public final class PickupHudRenderer {
         if (alpha <= 0f) return;
 
         Font textRenderer = Minecraft.getInstance().font;
-        String rawName = entry.displayStack.getFrame().getStringUUID();
+        String rawName = entry.displayStack.getHoverName().getString();
         String countText = String.valueOf(entry.count);
 
         int a = (int) (alpha * 255) << 24;
@@ -116,7 +116,7 @@ public final class PickupHudRenderer {
             int nameX = iconX - ICON_GAP - nameW;
 
             context.drawCenteredString(textRenderer, Component.literal(rawName), nameX, textY, nameColor);
-            context.drawString(entry.displayStack, iconX, iconY);
+            context.renderItem(entry.displayStack, iconX, iconY);
             context.drawCenteredString(textRenderer, Component.literal(countText), countX, textY, countColor);
             return;
         }
@@ -154,7 +154,7 @@ public final class PickupHudRenderer {
 
         int iconX = -iconSegW + ICON_GAP;
         int iconY = top + (rowH - ICON_SIZE) / 2;
-        context.drawString(entry.displayStack, iconX, iconY);
+        context.renderItem(entry.displayStack, iconX, iconY);
 
         int countX = -END_MARGIN - countW;
         context.drawCenteredString(textRenderer, Component.literal(countText), countX, textY, countColor);

@@ -28,7 +28,7 @@ public final class RarityUtil {
         if (stack.isEmpty()) return -1;
 
         // --- 1. Item name colour ---
-        int nameColor = extractColor(stack.getName());
+        int nameColor = extractColor(stack.getHoverName());
         if (nameColor != -1) return nameColor;
 
         // --- 2. First lore line colour ---
@@ -43,37 +43,20 @@ public final class RarityUtil {
         return -1;
     }
 
-    // -------------------------------------------------------------------------
-
-    /**
-     * Walks a Text tree (root + siblings) and returns the LAST non-null,
-     * non-white TextColor it finds, as 0xFFRRGGBB.
-     */
     private static int extractColor(Component text) {
-        // Take the LAST non-white color found across the whole tree, not the first.
-        // Pet names are built as a grey "[Lvl. N] " prefix followed by a rarity-colored
-        // species sibling — walking for the first color picks up the grey prefix and never
-        // reaches the real rarity color. Weapon/accessory names only ever have one colored
-        // segment, so first-vs-last makes no difference for them.
         int result = colorFromText(text);
-
         for (Component sibling : text.getSiblings()) {
-            int sc = extractColor(sibling); // recurse so we catch nested siblings
+            int sc = extractColor(sibling);
             if (sc != -1) result = sc;
         }
-
         return result;
     }
 
     private static int colorFromText(Component text) {
         TextColor tc = text.getStyle().getColor();
         if (tc == null) return -1;
-
-        int rgb = tc.getRgb();
-
-        // Ignore plain white (#FFFFFF) — that's just the default unstyled name
+        int rgb = tc.getValue();
         if (rgb == 0xFFFFFF) return -1;
-
         return 0xFF000000 | rgb;
     }
 }

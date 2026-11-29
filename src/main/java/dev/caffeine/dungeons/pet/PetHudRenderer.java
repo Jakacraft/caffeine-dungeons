@@ -82,11 +82,11 @@ public class PetHudRenderer {
 
         if (CaffeineConfig.petHudStyle().equalsIgnoreCase("TEXT")) {
             var matrices = context.pose();
-            matrices.push();
+            matrices.pushMatrix();
             matrices.translate(pos.x, pos.y);
             matrices.scale(pos.scale, pos.scale);
             renderText(context, tr, missing);
-            matrices.pop();
+            matrices.popMatrix();
             return;
         }
 
@@ -126,7 +126,7 @@ public class PetHudRenderer {
         lastH = (int)(panelH * pos.scale);
 
         var matrices = context.pose();
-        matrices.push();
+        matrices.pushMatrix();
         matrices.translate(pos.x, pos.y);
         matrices.scale(pos.scale, pos.scale);
 
@@ -168,7 +168,7 @@ public class PetHudRenderer {
         }
 
         context.disableScissor();
-        matrices.pop();
+        matrices.popMatrix();
     }
 
     private static void renderText(GuiGraphics ctx, Font tr,

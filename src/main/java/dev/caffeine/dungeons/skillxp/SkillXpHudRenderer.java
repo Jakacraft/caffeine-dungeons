@@ -48,7 +48,7 @@ public final class SkillXpHudRenderer {
 
         SkillXpEntry entry = SkillXpTracker.INSTANCE.getCurrent();
 
-        int screenW = client.getWindow().getScaledWidth();
+        int screenW = client.getWindow().getScreenWidth();
         int screenH = client.getWindow().getGuiScaledHeight();
 
         HudPosition pos = CaffeineConfig.skillXpHudPos();
@@ -71,7 +71,7 @@ public final class SkillXpHudRenderer {
         if (alpha <= 0f) return;
 
         var matrices = context.pose();
-        matrices.push();
+        matrices.pushMatrix();
         matrices.translate(baseX, baseY);
         matrices.scale(pos.scale, pos.scale);
 
@@ -81,7 +81,7 @@ public final class SkillXpHudRenderer {
             drawPanelStyle(context, entry, alpha, now);
         }
 
-        matrices.pop();
+        matrices.popMatrix();
     }
 
     private static void drawVanillaStyle(GuiGraphics context, SkillXpEntry entry, float alpha, long now) {
@@ -93,22 +93,22 @@ public final class SkillXpHudRenderer {
         String numbersText = format(entry.current) + " / " + format(entry.max);
 
         int nameGainY = 0;
-        context.drawText(tr, Component.literal(name), 0, nameGainY, (NAME_COLOR & 0x00FFFFFF) | a, true);
+        context.drawCenteredString(tr, Component.literal(name), 0, nameGainY, (NAME_COLOR & 0x00FFFFFF) | a);
         int gainW = tr.width(gainText);
-        context.drawText(tr, Component.literal(gainText), VBAR_W - gainW, nameGainY, (GAIN_COLOR & 0x00FFFFFF) | a, true);
+        context.drawCenteredString(tr, Component.literal(gainText), VBAR_W - gainW, nameGainY, (GAIN_COLOR & 0x00FFFFFF) | a);
 
         int numY = nameGainY + 9 + VROW_GAP;
         int numW = tr.width(numbersText);
-        context.drawText(tr, Component.literal(numbersText), (VBAR_W - numW) / 2, numY, (VBAR_FILL & 0x00FFFFFF) | a, true);
+        context.drawCenteredString(tr, Component.literal(numbersText), (VBAR_W - numW) / 2, numY, (VBAR_FILL & 0x00FFFFFF) | a);
 
         int barY = numY + 9 + VROW_GAP;
         int tint = a | 0x00FFFFFF;
 
-        context.drawGuiTexture(RenderPipelines.GUI_TEXTURED, XP_BAR_BACKGROUND, 0, barY, VBAR_W, VBAR_H, tint);
+        context.blitSprite(RenderPipelines.GUI_TEXTURED, XP_BAR_BACKGROUND, 0, barY, VBAR_W, VBAR_H, tint);
 
         int fillW = Math.round(VBAR_W * entry.displayedProgress);
         if (fillW > 0) {
-            context.drawGuiTexture(RenderPipelines.GUI_TEXTURED, XP_BAR_PROGRESS,
+            context.blitSprite(RenderPipelines.GUI_TEXTURED, XP_BAR_PROGRESS,
                     VBAR_W, VBAR_H, 0, 0, 0, barY, fillW, VBAR_H, tint);
 
             float pulse = entry.pulse(now);
@@ -130,9 +130,9 @@ public final class SkillXpHudRenderer {
         context.fill(0, 0, PANEL_TOTAL_W, PANEL_TOTAL_H, (BG_COLOR & 0x00FFFFFF) | a);
 
         int nameY = PANEL_PAD;
-        context.drawText(tr, Component.literal(name), PANEL_PAD, nameY, (NAME_COLOR & 0x00FFFFFF) | a, false);
+        context.drawCenteredString(tr, Component.literal(name), PANEL_PAD, nameY, (NAME_COLOR & 0x00FFFFFF) | a);
         int gainW = tr.width(gainText);
-        context.drawText(tr, Component.literal(gainText), PANEL_TOTAL_W - PANEL_PAD - gainW, nameY, (GAIN_COLOR & 0x00FFFFFF) | a, false);
+        context.drawCenteredString(tr, Component.literal(gainText), PANEL_TOTAL_W - PANEL_PAD - gainW, nameY, (GAIN_COLOR & 0x00FFFFFF) | a);
 
         int barX = PANEL_PAD;
         int barY = nameY + 9 + ROW_GAP;
@@ -148,7 +148,7 @@ public final class SkillXpHudRenderer {
 
         int numY = barY + BAR_H + ROW_GAP;
         int numW = tr.width(numbersText);
-        context.drawText(tr, Component.literal(numbersText), (PANEL_TOTAL_W - numW) / 2, numY, (NUMBERS_COLOR & 0x00FFFFFF) | a, false);
+        context.drawCenteredString(tr, Component.literal(numbersText), (PANEL_TOTAL_W - numW) / 2, numY, (NUMBERS_COLOR & 0x00FFFFFF) | a);
     }
 
     private static String format(long n) {

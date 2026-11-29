@@ -7,6 +7,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.inventory.Slot;
 import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -24,7 +25,7 @@ public class HandledScreenMixin {
     private static boolean accessoryHudMouseWasDown = false;
     private static boolean petHudMouseWasDown = false;
 
-    @Inject(method = "drawSlot", at = @At("HEAD"))
+    @Unique
     private void onDrawSlot(GuiGraphics context, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
         RarityHudRenderer.renderSlotIndicator(context, slot.x, slot.y, slot.getItem());
     }
